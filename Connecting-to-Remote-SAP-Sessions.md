@@ -7,6 +7,7 @@ The tunnel establishes a physical **Zero-Trust, End-to-End Encrypted (E2EE) data
 This document describes how to deploy the tunnel and manage the connection successfully.
 
 ⚠️ **Remember**: With great power comes great responsibility.
+⚠️ Currently, only basic authentication is supported.
 
 ---
 
