@@ -8,7 +8,7 @@ This document describes how to deploy the tunnel and manage the connection succe
 
 ⚠️ **Remember**: With great power comes great responsibility.
 
-⚠️ Currently, only basic authentication is supported.
+⚠️ Having Single Sign-On issues? [[SAP WebRTC Tunnel: Ambient SSO & Kerberos Delegation Limits]]
 
 ---
 
