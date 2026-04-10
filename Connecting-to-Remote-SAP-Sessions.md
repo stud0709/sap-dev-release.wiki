@@ -36,6 +36,8 @@ Once you have defined your un-routed system in the local `.sap_credentials` map:
 1. Within your remote Citrix / VDI environment, open the web browser (Chrome/Edge is recommended).
 2. To easily launch the tunnel, right-click newly activated `zwebrtc_tunnel` service in `SICF` and select **"Test Service"**. This will natively open the default browser mapped to the correct endpoint URL.
    - *Note: Ensure you log into the SAP Web interface successfully first via SSO/Basic Auth!*
+   - **CRITICAL**: If your SAP system utilizes SSO (Single Sign-On) or Kerberos, you MUST access this SICF URL via `https://` instead of `http://`.
+   - *How to find the HTTPS port*: If `SICF` "Test Service" opens `http://` by default, execute transaction `SMICM` in the SAP GUI natively. Navigate to **Goto > Services** (or press Shift+F1) to view the active ICM bindings. Locate the active `HTTPS` port number, and manually adjust your browser URL to point to `https://<hostname>:<https_port>/sap/bc/zwebrtc_tunnel`.
 3. The page will physically load with a header evaluating your target System ID and Client.
 4. Paste the Base64 Offer you copied from step 2 into the `#offerInput` text area.
 5. Click **"Generate Answer"**. 
@@ -59,4 +61,5 @@ The WebRTC tunnel is extremely ephemeral. It survives exclusively inside the exe
 
 ## Troubleshooting
 
+- **`HTTP 403: CSRF token validation failed` Error**: If your AI agent perfectly connects but fails to execute modifications (like `sap_check_syntax`), your remote proxy tab is operating over an insecure `http://` port. Ensure the Citrix/WebGui URL strictly uses `https://` to securely preserve SAP's underlying stateful SSO session cookie natively!
 - **`[SEC-FATAL] TUNNEL BOUNDARY VIOLATION` Error**: `sap-bridge` forces absolute Zero-Trust tracking post-connection. If the active Citrix proxy resolves `TD1-200`, but your `.sap_credentials` dynamically expects `DTL-100`, the connection pipe will cleanly sever itself to prevent unintended data operations crossing systems. Verify your `?sap-client=XXX` suffix physically aligns with your credentials schema!
