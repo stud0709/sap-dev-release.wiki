@@ -8,8 +8,6 @@ This document describes how to deploy the tunnel and manage the connection succe
 
 ⚠️ **Remember**: With great power comes great responsibility.
 
-⚠️ Having Single Sign-On issues? see [[SAP WebRTC Tunnel: Ambient SSO & Kerberos Delegation Limits]]
-
 ---
 
 ## 1. Deploy the Proxy in SAP (One-Time Setup)
