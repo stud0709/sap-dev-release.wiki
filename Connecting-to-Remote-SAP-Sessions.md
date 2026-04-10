@@ -4,7 +4,9 @@ The **`sap-bridge` WebRTC P2P Tunnel** allows you to securely expose ABAP backen
 
 The tunnel establishes a physical **Zero-Trust, End-to-End Encrypted (E2EE) datachannel** directly from your local Go daemon engine into a running browser session executing *inside* the secure boundary.
 
-This document describes how to deploy the tunnel and orchestrate the connection successfully.
+This document describes how to deploy the tunnel and manage the connection successfully.
+
+⚠️ **Remember**: With great power comes great responsibility.
 
 ---
 
