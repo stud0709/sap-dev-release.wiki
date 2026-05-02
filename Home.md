@@ -14,19 +14,19 @@ And then there is the "SAP Factor." Much like *Isla de Muerta* from *Pirates of 
 
 ## Available MCP Tools
 
-- [Code Editing](./Code-Editing.md)
-- [Explorative Tools](./Explorative-Tools.md)
-- [ATC Findings](./Processing-ATC-Findings.md)
-- [Diagnostics](./Diagnostics.md)
-- [Debugging](./Debugging.md)
-- [Non-SAP](./Non-SAP.md)
+- [[Code Editing]]
+- [[Explorative Tools]]
+- [[ATC Findings|Processing ATC Findings]]
+- [[Diagnostics]]
+- [[Debugging]]
+- [[Non-SAP]]
 
 ## A typical `sap-dev` workflow
 
 Not every MCP protocol feature is currently supported by every IDE environment. In particular, `sap-dev` toolset has to know your project directory. In [Google Antigravity](https://antigravity.google/), MCP servers are registered globally, and the project folder is not disclosed to the MCP instance being started for your working folder. Since our MCP server relies on a local db and credential storage, two steps are necessary to start working:
 
 - Ask the agent for the Dashboard URL. The agent will return the URL of the dashboard used in this session (and pass the information about the workspace path to the MCP server)
-- Unlock the workspace using the password provided during the [Setup](Setup.md)
+- Unlock the workspace using the password provided during the [[Setup]]
 
 After the workspace has been unlocked, the agent can access the configured SAP systems and use the toolset.
 
