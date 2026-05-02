@@ -3,36 +3,16 @@
 ## 0. Prerequisites
 
 - Node.js (https://nodejs.org)
+- git
 - AI IDE with MCP support
 - SAP system to connect to
-- Windows 10+ x64
-- linux/amd64, expected to work on modern glibc-based distributions as Ubuntu 22.04+, Debian 12+, RHEL/Rocky/Alma 9+ 
+- Windows 10+ x64 / - linux/amd64 (expected to work on modern glibc-based distributions as Ubuntu 22.04+, Debian 12+, RHEL...)
 
-## 1. Setting Up Credentials
+## 1. Registering the Bridge
 
-Before the bridge can orchestrate SAP tasks, you must generate your encrypted `.sap_credentials`. We provide a native interactive CLI wizard `sap-setup`to securely walk you through this (found in `bin` folder).
+*Note: Every AI IDE slightly differs in how it handles MCP server and skill registration. Read the documentation of your AI IDE or ask your AI agent to help you with the registration process.*
 
-⚠️ SAP Credentials: You **must** launch the setup wizard strictly from the project's Root Directory. This ensures that the generated `.sap_credentials` file is anchored at the top-level scope correctly for the bridge to consume.
-
-1. Open your terminal and navigate into the project's Root Directory.
-2. Launch the compiled setup wizard:
-   ```bash
-   # Windows
-   .\sap-setup.exe
-   
-   # macOS / Linux
-   ./sap-setup
-   ```
-3. Follow the on-screen prompts to establish your SAP System connections (such as Host, Client, Scheme, and Port).
-4. The wizard will write to `.sap_credentials` locally.
-
-⚠️ **Credential Placement**: The bridge natively probes the **Current Working Directory (CWD)** for your `.sap_credentials` file. If you are registering this MCP Server globally in your system, ensure that the orchestrator executes the binary from the directory holding the credentials file.
-
-*Note: .sap_credentials is a JSON file, you can enable / disable system entries as well as defining a standard entry by editing this file manually.*
-
-## 2. Registering the Bridge
-
-The `sap-bridge` operates natively as an orchestrator-agnostic MCP server, fully supporting modern AI IDEs and clients. 
+The `sap-bridge` operates as an orchestrator-agnostic MCP server, fully supporting modern AI IDEs and clients. 
 
 It uses standard process `stdio` pipelines to communicate with your AI securely and silently in the background.
 
@@ -64,8 +44,23 @@ To register the bridge into your orchestrator's MCP config file, assign the abso
 }
 ```
 
+## 2. Setting Up Credentials
+
+1. Ask your AI Agent for the current URL of the dashboard (it will run `sap_bridge_status` MCP tool and return `http://127.0.0.1:<some_local_port>`).
+2. Open the provided URL in your standard Web Browser.
+3. If this is your first time securely booting the Bridge, the Dashboard will check the prerequisites and automatically prompt you to establish your Master Password. This will generate `.sap-bridge-dashboard.json` in your user home directory as well as `.sap_credentials.enc` in the project folder.
+4. Once your Web UI encryption is initialized, you can add SAP system connections.
+
+## 3. Creating the Agent Sandbox
+
+To enable the AI Agent's isolated syntax checking mechanism, an empty ABAP report named `Z_AGENT_SANDBOX` must be created in the target SAP system.
+
+1. Open SAP GUI or Eclipse ADT connected to your target system.
+2. Navigate to package `$TMP` (Local Objects).
+3. Create a new ABAP Executable Program (Report) named exactly `Z_AGENT_SANDBOX`.
+4. Leave it entirely empty and save/activate it. No further configuration is required.
+
+
 ## Registering the Skill
 
 Place the contents of `sap-dev` folder into your AI IDE's skill directory.
-
-*Note: Every AI IDE slightly differs in how it handles skill registration. Read the documentation of your AI IDE or ask your AI agent to help you with the registration process.*
