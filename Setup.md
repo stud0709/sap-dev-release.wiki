@@ -51,6 +51,11 @@ To register the bridge into your orchestrator's MCP config file, assign the abso
 3. If this is your first time securely booting the Bridge, the Dashboard will check the prerequisites and automatically prompt you to establish your Master Password. This will generate `.sap-bridge-dashboard.json` in your user home directory as well as `.sap_credentials.enc` in the project folder.
 4. Once your Web UI encryption is initialized, you can add SAP system connections.
 
+![Connection Tile](./images/Connection.png)
+
+- You can toggle system visibility (to the agent) and writability on the fly.
+- Additional controls will be shown depending on the chosen connection type and whether the password should be injected at runtime.
+
 ## 3. Creating the Agent Sandbox
 
 To enable the AI Agent's isolated syntax checking mechanism, an empty ABAP report named `Z_AGENT_SANDBOX` must be created in the target SAP system.
