@@ -19,6 +19,8 @@ And then there is the "SAP Factor." Much like *Isla de Muerta* from *Pirates of 
 - [[ATC Findings|Processing ATC Findings]]
 - [[Diagnostics]]
 - [[Debugging]]
+- [[Permissions]]
+- [[Dashboard Diagnostics]]
 - [[Non-SAP]]
 
 ## A typical `sap-dev` workflow
