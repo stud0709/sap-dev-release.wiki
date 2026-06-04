@@ -31,4 +31,4 @@ This feature enables the agent to process ATC findings. Swarm mode is supported 
 | **`sap_atc_documentation`** | Allows the agent to dynamically fetch the fully parameterized HTML remediation documentation for a specific finding on the fly. |
 | **`sap_atc_quick_fix`** | Evaluates available SAP ATC Automated Quick Fixes for a specific finding.<br>- Output: Returns a list of structural fix suggestions.<br>- Safety: This tool does NOT automatically apply the fixes to the backend; it only surfaces the remediation arrays. |
 | **`sap_fetch_atc_queue`** | Allows the agent to poll OPEN warnings/errors from the offline database cache dynamically joining the extracted remediation texts. Automatically fetches and stages the associated ABAP source code to ./src/<system_id>/. Returns a queue list of findings. |
-| **`sap_update_atc_status`** | Allows the agent to mark a known ATC finding as REFACTORED, PRAGMA, STALE, REVIEW_REQUIRED or IN_PROGRESS offline. |
+| **`sap_update_atc_status`** | Allows the agent to mark a known ATC finding as LOGIC_REWRITTEN, SUPPRESSED, STALE, REVIEW_REQUIRED or IN_PROGRESS offline. |

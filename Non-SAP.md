@@ -11,3 +11,4 @@
 | **`sap_ping`** | Pings the configured SAP backend to verify connectivity and retrieve an active CSRF session token. |
 | **`sap_query_json`** | Extracts specific data from a JSON file using GJSON path syntax. Perfect for slicing out specific arrays or nodes after finding them with sap_explore_json. |
 | **`sap_set_workspace`** | Anchors the active workspace directory for the SAP agent. This MUST be the first tool called if the agent encounters a WORKSPACE_UNINITIALIZED error. The workspace is immutable once set. |
+| **`sap_lookup_object_types`** | Retrieves a dictionary of known SAP ADT object types and their descriptions from the local cache. |

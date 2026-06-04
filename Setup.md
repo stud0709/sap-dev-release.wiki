@@ -31,12 +31,25 @@ To register the bridge into your orchestrator's MCP config file, assign the abso
 }
 ```
 
-## macOS / Linux
+## Linux
 ```json
 {
   "mcpServers": {
     "sap-bridge": {
       "command": "/absolute/path/to/sap-bridge",
+      "args": [],
+      "env": {}
+    }
+  }
+}
+```
+
+## macOS
+```json
+{
+  "mcpServers": {
+    "sap-bridge": {
+      "command": "/absolute/path/to/sap-bridge-darwin-[arm64|amd64]",
       "args": [],
       "env": {}
     }
@@ -51,7 +64,7 @@ To register the bridge into your orchestrator's MCP config file, assign the abso
 3. If this is your first time securely booting the Bridge, the Dashboard will check the prerequisites and automatically prompt you to establish your Master Password. This will generate `.sap-bridge-dashboard.json` in your user home directory as well as `.sap_credentials.enc` in the project folder.
 4. Once your Web UI encryption is initialized, you can add SAP system connections.
 
-![Connection Tile](./images/Connection.png)
+![Connection Tile](./images/connection.png)
 
 - You can toggle system visibility (to the agent) and writability on the fly.
 - Additional controls will be shown depending on the chosen connection type and whether the password should be injected at runtime.
@@ -65,6 +78,20 @@ To enable the AI Agent's isolated syntax checking mechanism, an empty ABAP repor
 3. Create a new ABAP Executable Program (Report) named exactly `Z_AGENT_SANDBOX`.
 4. Leave it entirely empty and save/activate it. No further configuration is required.
 
+## 4. Setting Up RPC Proxy (Optional)
+
+Some tools (like `sap_read_screen`) cannot reuse an existing adt endpoint and rely on ABAP logic. To make them work, you must deploy the ABAP RPC proxy class to your SAP system and configure an ICF node.
+
+1. **Deploy Proxy Class:** Have the Agent push the offline `ZCL_SAP_DEV_RPC` class to your SAP system (via `sap_push_source`), or create the class manually using the raw ABAP code located in `references/zcl_sap_dev_rpc.clas.abap`. Activate it.
+2. **Create ICF Node:**
+   - Open SAP GUI and run transaction `SICF`.
+   - Navigate to `/default_host/sap/bc`.
+   - Create a new sub-element named `zsapdevrpc` (or any custom path).
+   - In the **Handler List** tab, enter `ZCL_SAP_DEV_RPC`.
+   - Save and Activate the ICF node.
+3. **Enable in Dashboard:** Open the SAP-Bridge Web Dashboard, edit your connection, click the **Agent Settings** icon (file with a gear), and check the **RPC Proxy Enabled** checkbox. If you used a custom ICF path, specify it in the **Agent RPC Path** field (defaults to `/sap/bc/zsapdevrpc`).
+
+![Agent Settings](./images/agent_settings.png)
 
 ## Registering the Skill
 
