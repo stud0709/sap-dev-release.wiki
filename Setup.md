@@ -1,5 +1,10 @@
 # Setup
 
+> **A Note on Updates**
+>
+> Because of many changes, I typically don't provide an update routine. 
+> The easiest way to update is simply install the new version into a new folder and update the MCP configuration accordingly.
+
 ## 0. Prerequisites
 
 - Node.js (https://nodejs.org)
