@@ -24,7 +24,7 @@ Because the bridge relies on a browser to hook the native network layer, you mus
 ---
 
 ## 2. Generate a Local Offer
-Once you have defined your un-routed system in the local `.sap_credentials` map:
+Once you have defined your un-routed system in the local `.sap_credentials.json` map:
 1. Ensure the system is statically configured with `tunnel_mode: true`.
 2. Run the AI or manually trigger the `sap-bridge` daemon locally. It will bind an ephemeral HTTP configuration port on your `localhost`.
 3. Ask your AI Agent to provide the current tunnel setup URL (the agent will use its internal `sap_tunnel_status` tool to retrieve the dynamic link, e.g., `http://127.0.0.1:51217`).
@@ -62,5 +62,5 @@ The WebRTC tunnel is extremely ephemeral. It survives exclusively inside the exe
 ## Troubleshooting
 
 - **`HTTP 403: CSRF token validation failed` Error**: If your AI agent perfectly connects but fails to execute modifications (like `sap_check_syntax`), your remote proxy tab is operating over an insecure `http://` port. Ensure the Citrix/WebGui URL strictly uses `https://` to securely preserve SAP's underlying stateful SSO session cookie!
-- **`[SEC-FATAL] TUNNEL BOUNDARY VIOLATION` Error**: `sap-bridge` forces absolute Zero-Trust tracking post-connection. If the active Citrix proxy resolves `TD1-200`, but your `.sap_credentials` dynamically expects `DTL-100`, the connection pipe will cleanly sever itself to prevent unintended data operations crossing systems. Verify your `?sap-client=XXX` suffix physically aligns with your credentials schema!
+- **`[SEC-FATAL] TUNNEL BOUNDARY VIOLATION` Error**: `sap-bridge` forces absolute Zero-Trust tracking post-connection. If the active Citrix proxy resolves `TD1-200`, but your `.sap_credentials.json` dynamically expects `DTL-100`, the connection pipe will cleanly sever itself to prevent unintended data operations crossing systems. Verify your `?sap-client=XXX` suffix physically aligns with your credentials schema!
 - **`Generating...` Hangs Permanently (Firewall/STUN Block)**: The WebRTC tunnel explicitly requires outbound UDP hole-punching. Both your local IDE and the secure remote browser execute ICE candidate resolution via the public Google STUN server (`stun.l.google.com` on UDP port `19302`). If your corporate firewall strictly blocks outbound UDP traffic or blacklists the `19302` STUN port, the Answer SDP generation will lock up and fail to gather candidates. To fix this, your network engineers must permit outbound UDP egress to `stun.l.google.com:19302` across the secure proxy boundary.

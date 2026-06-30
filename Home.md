@@ -25,12 +25,13 @@ And then there is the "SAP Factor." Much like *Isla de Muerta* from *Pirates of 
 
 ## A typical `sap-dev` workflow
 
-Not every MCP protocol feature is currently supported by every IDE environment. In particular, `sap-dev` toolset has to know your project directory. In [Google Antigravity](https://antigravity.google/), MCP servers are registered globally, and the project folder is not disclosed to the MCP instance being started for your working folder. Since our MCP server relies on a local db and credential storage, two steps are necessary to start working:
+Every tool in the `sap-dev` toolset requires the absolute path to your active project folder passed via the `workspace_dir` parameter. This allows the backend daemon (`sap-bridge`) to dynamically resolve credentials and local SQLite states for your workspace without requiring global initialization.
 
-- Ask the agent for the Dashboard URL. The agent will return the URL of the dashboard used in this session (and pass the information about the workspace path to the MCP server)
-- Unlock the workspace using the password provided during the [[Setup]]
+To start working:
+- Ask the agent for the Dashboard URL (or call `sap_bridge_status` to retrieve it).
+- Open the Dashboard and unlock your workspace using the password established during the [[Setup]].
 
-After the workspace has been unlocked, the agent can access the configured SAP systems and use the toolset.
+Once the workspace is unlocked, the agent will have access to the configured SAP systems and can execute tools.
 
->When unlocking the workspace, make sure the workspace directory is correct.
->It is shown on the login screen and the dashboard.
+> [!NOTE]
+> When unlocking the workspace, verify that the workspace directory shown on the login screen matches your active project folder.

@@ -62,26 +62,35 @@ To register the bridge into your orchestrator's MCP config file, assign the abso
 }
 ```
 
-## 2. Setting Up Credentials
+## 2. Setting Up Workspace
+
+Copy the `sap-dev` skill folder into your workspace folder (or into a global skill storage). In the workspace, it's typically `.agents/skills/`. The global skill storage is IDE dependent. 
+
+Another way to use the skill documents across multiple folders is a symbolic link. 
+
+- on Windows (in Admin mode): 
+
+```powershell
+New-Item -ItemType SymbolicLink -Path "<your_workspace>\.agents\skills\sap-dev" -Value "<reference_location_of_the_skill>\sap-dev"
+```
+
+- on Linux and Mac: 
+
+```bash
+ln -s "<reference_location_of_the_skill>\sap-dev" "<your_workspace>\.agents\skills\sap-dev"
+```
+
+## 3. Setting Up Credentials
 
 1. Ask your AI Agent for the current URL of the dashboard (it will run `sap_bridge_status` MCP tool and return `http://127.0.0.1:<some_local_port>`).
 2. Open the provided URL in your standard Web Browser.
-3. If this is your first time securely booting the Bridge, the Dashboard will check the prerequisites and automatically prompt you to establish your Master Password. This will generate `.sap-bridge-dashboard.json` in your user home directory as well as `.sap_credentials.enc` in the project folder.
+3. If this is your first time securely booting the Bridge, the Dashboard will check the prerequisites and automatically prompt you to establish your Master Password. This will generate `.sap_credentials.json` at the root of your workspace folder. The credentials, master password hash, and vault state are completely isolated per workspace context.
 4. Once your Web UI encryption is initialized, you can add SAP system connections.
 
 ![Connection Tile](./images/connection.png)
 
 - You can toggle system visibility (to the agent) and writability on the fly.
 - Additional controls will be shown depending on the chosen connection type and whether the password should be injected at runtime.
-
-## 3. Creating the Agent Sandbox
-
-To enable the AI Agent's isolated syntax checking mechanism, an empty ABAP report named `Z_AGENT_SANDBOX` must be created in the target SAP system.
-
-1. Open SAP GUI or Eclipse ADT connected to your target system.
-2. Navigate to package `$TMP` (Local Objects).
-3. Create a new ABAP Executable Program (Report) named exactly `Z_AGENT_SANDBOX`.
-4. Leave it entirely empty and save/activate it. No further configuration is required.
 
 ## 4. Setting Up RPC Proxy (Optional)
 
@@ -98,6 +107,13 @@ Some tools (like `sap_read_screen`) cannot reuse an existing adt endpoint and re
 
 ![Agent Settings](./images/agent_settings.png)
 
-## Registering the Skill
+## 5. Setting Up WebGUI Deep Linking (Optional)
 
-Place the contents of `sap-dev` folder into your AI IDE's skill directory.
+To enable deep-linking to specific line numbers and subroutines directly from the ATC Findings table in the Web UI to the SAP WebGUI, you must deploy a custom helper program and transaction code:
+
+1. **Deploy Navigation Program:** Have the Agent push the program `Z_NAVIGATE_TO_LINE` (or create it manually under any custom program name, ensuring the `REPORT` statement matches the chosen name, using the raw ABAP code located in `references/z_navigate_to_line.prog.abap`). Activate it.
+2. **Create Transaction Code:** Create a transaction code named exactly `Z_SAP_DEV_NAV` in `SE93`. 
+   - Choose **Program and selection screen (report transaction)**.
+   - Enter your deployed program name (e.g. `Z_NAVIGATE_TO_LINE`) and selection screen `1000`.
+   - Under **GUI Support**, check **SAP GUI for HTML** (WebGUI) and save.
+3. **Automatic Detection:** The Web UI dynamically checks if transaction `Z_SAP_DEV_NAV` is registered on the SAP backend. If available, the `screen-share` deep-linking buttons will automatically appear next to your ATC findings in the Actions column. No manual dashboard configuration is required.
