@@ -74,7 +74,7 @@ For details on enabling plugins, calculating HMAC-SHA256 signatures (`.sap-dev.s
 
 ## 4. Reference Case Study: "SAP Echo"
 
-The **[SAP Echo](https://github.com/stud0709/sap-dev-release/tree/main/sap-echo)** plugin serves as the standard reference implementation:
+The **[SAP Echo](https://github.com/stud0709/sap-dev-release/tree/main/.agents/skills/sap-echo)** plugin serves as the standard reference implementation:
 * **Purpose:** Acts as a loopback test connectivity plugin.
 * **Implementation:** Reads inputs from `stdin`, executes the standard RFC Function Module `STFC_CONNECTION` via `/api/guarded/rpc`, and writes the echotext result back to stdout.
 * **Security Profile:** Declares `STFC_CONNECTION` in its `required_permissions` array, routing permission checks through the Object Guard to request approval before running.
@@ -85,4 +85,4 @@ The **[SAP Echo](https://github.com/stud0709/sap-dev-release/tree/main/sap-echo)
 
 For detailed developer specifications, typescript schemas, reference implementation code blocks, and backend extension redefinitions (`ZCL_SAP_DEV_RPC_EXT`), please refer to the agent-centric developer manual:
 
-👉 **[PLUGIN_GUIDE.md](https://github.com/stud0709/sap-dev-release/blob/main/sap-dev/references/PLUGIN_GUIDE.md)** inside the skill references directory.
+👉 **[PLUGIN_GUIDE.md](https://github.com/stud0709/sap-dev-release/blob/main/.agents/skills/sap-dev/references/PLUGIN_GUIDE.md)** inside the skill references directory.
