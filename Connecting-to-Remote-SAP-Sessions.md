@@ -27,7 +27,7 @@ Because the bridge relies on a browser to hook the native network layer, you mus
 Once you have defined your un-routed system in the local `.sap_credentials.json` map:
 1. Ensure the system is statically configured with `tunnel_mode: true`.
 2. Run the AI or manually trigger the `sap-bridge` daemon locally. It will bind an ephemeral HTTP configuration port on your `localhost`.
-3. Ask your AI Agent to provide the current tunnel setup URL (the agent will use its internal `sap_tunnel_status` tool to retrieve the dynamic link, e.g., `http://127.0.0.1:51217`).
+3. Ask your AI Agent to provide the current tunnel setup URL (the agent will use its internal `sap_bridge_status` tool to retrieve the dynamic link, e.g., `http://127.0.0.1:51217`).
 4. Navigate to this local URL in your web browser. Copy the large Base64 text blob displayed in the **Offer** box.
 
 ---

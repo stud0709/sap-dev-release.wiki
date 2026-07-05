@@ -99,7 +99,7 @@ Some tools (like `sap_read_screen`) cannot reuse an existing ADT endpoint and re
    - Open the SAP-Bridge Web Dashboard and click the **Upgrade** tab in the sidebar.
    - Select your target SAP system from the dropdown and click **Check Status**.
    - Check the boxes for the core RPC interface/classes:
-     - `zif_sap_dev_translation_hdlr.intf.abap` (Global Translation Interface)
+     - `zcl_sap_dev_object_hdlr.clas.abap` (Unified Abstract Object Handler Base Class)
      - `zcl_sap_dev_rpc.clas.abap` (and its `.locals_def`/`.locals_imp` includes)
      - `zcl_sap_dev_rpc_ext.clas.abap` (and its `.locals_def`/`.locals_imp` includes)
    - Under **Deployment Settings**, specify the target package (defaults to `$TMP`). If using a transportable package, enter a valid Transport Request (Task) number.
