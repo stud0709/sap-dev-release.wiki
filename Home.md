@@ -21,7 +21,14 @@ And then there is the "SAP Factor." Much like *Isla de Muerta* from *Pirates of 
 - [[Debugging]]
 - [[Permissions]]
 - [[Dashboard Diagnostics]]
+- [[Upgrade|Upgrade Assistant]]
 - [[Non-SAP]]
+
+## Extensibility & Customization
+
+- [[Extensibility]]
+  - [[Plugin Development|Plugin-Development]]
+  - [[Hook Development|Hook-Development]]
 
 ## A typical `sap-dev` workflow
 

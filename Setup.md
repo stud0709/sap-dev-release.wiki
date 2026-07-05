@@ -2,8 +2,7 @@
 
 > **A Note on Updates**
 >
-> Because of many changes, I typically don't provide an update routine. 
-> The easiest way to update is simply install the new version into a new folder and update the MCP configuration accordingly.
+> The Dashboard Web UI now includes an automated **Upgrade Assistant** that checks database schema version state, lists applied/pending incremental schema upgrades, and offers a fresh database reinstallation path (which recreates the database schemas while preserving connection credentials in `.sap_credentials.json`).
 
 ## 0. Prerequisites
 
@@ -94,14 +93,22 @@ ln -s "<reference_location_of_the_skill>\sap-dev" "<your_workspace>\.agents\skil
 
 ## 4. Setting Up RPC Proxy (Optional)
 
-Some tools (like `sap_read_screen`) cannot reuse an existing adt endpoint and rely on ABAP logic. To make them work, you must deploy the ABAP RPC proxy class to your SAP system and configure an ICF node.
+Some tools (like `sap_read_screen`) cannot reuse an existing ADT endpoint and rely on ABAP logic. To make them work, you must deploy the ABAP RPC proxy components to your SAP system and configure an ICF node.
 
-1. **Deploy Proxy Class:** Have the Agent push the offline `ZCL_SAP_DEV_RPC` class to your SAP system (via `sap_push_source`), or create the class manually using the raw ABAP code located in `references/zcl_sap_dev_rpc.clas.abap`. Activate it.
+1. **Deploy Proxy Components:**
+   - Open the SAP-Bridge Web Dashboard and click the **Upgrade** tab in the sidebar.
+   - Select your target SAP system from the dropdown and click **Check Status**.
+   - Check the boxes for the core RPC interface/classes:
+     - `zif_sap_dev_translation_hdlr.intf.abap` (Global Translation Interface)
+     - `zcl_sap_dev_rpc.clas.abap` (and its `.locals_def`/`.locals_imp` includes)
+     - `zcl_sap_dev_rpc_ext.clas.abap` (and its `.locals_def`/`.locals_imp` includes)
+   - Under **Deployment Settings**, specify the target package (defaults to `$TMP`). If using a transportable package, enter a valid Transport Request (Task) number.
+   - Click **Deploy & Activate Selected**. The assistant will automatically create, lock, upload, and activate the objects on the backend in the correct dependency order.
 2. **Create ICF Node:**
    - Open SAP GUI and run transaction `SICF`.
    - Navigate to `/default_host/sap/bc`.
    - Create a new sub-element named `zsapdevrpc` (or any custom path).
-   - In the **Handler List** tab, enter `ZCL_SAP_DEV_RPC`.
+   - In the **Handler List** tab, enter the extension class `ZCL_SAP_DEV_RPC_EXT` (which inherits from `ZCL_SAP_DEV_RPC` and allows subclassing custom translation handlers).
    - Save and Activate the ICF node.
 3. **Enable in Dashboard:** Open the SAP-Bridge Web Dashboard, edit your connection, click the **Agent Settings** icon (file with a gear), and check the **RPC Proxy Enabled** checkbox. If you used a custom ICF path, specify it in the **Agent RPC Path** field (defaults to `/sap/bc/zsapdevrpc`).
 
@@ -111,7 +118,7 @@ Some tools (like `sap_read_screen`) cannot reuse an existing adt endpoint and re
 
 To enable deep-linking to specific line numbers and subroutines directly from the ATC Findings table in the Web UI to the SAP WebGUI, you must deploy a custom helper program and transaction code:
 
-1. **Deploy Navigation Program:** Have the Agent push the program `Z_NAVIGATE_TO_LINE` (or create it manually under any custom program name, ensuring the `REPORT` statement matches the chosen name, using the raw ABAP code located in `references/z_navigate_to_line.prog.abap`). Activate it.
+1. **Deploy Navigation Program:** In the Web Dashboard's **Upgrade** tab, check the box for `z_navigate_to_line.prog.abap`, configure target package details, and click **Deploy & Activate Selected** (or manually upload the code from `references/z_navigate_to_line.prog.abap` in your IDE).
 2. **Create Transaction Code:** Create a transaction code named exactly `Z_SAP_DEV_NAV` in `SE93`. 
    - Choose **Program and selection screen (report transaction)**.
    - Enter your deployed program name (e.g. `Z_NAVIGATE_TO_LINE`) and selection screen `1000`.
