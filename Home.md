@@ -16,12 +16,12 @@ And then there is the "SAP Factor." Much like *Isla de Muerta* from *Pirates of 
 
 - [[Code Editing]]
 - [[Explorative Tools]]
-- [[Processing-ATC-Findings|Processing ATC Findings]]
+- [[Processing ATC Findings|Processing-ATC-Findings]]
 - [[Diagnostics]]
 - [[Debugging]]
 - [[Permissions]]
 - [[Dashboard Diagnostics]]
-- [[Upgrade|Upgrade Assistant]]
+- [[Upgrade Assistant|Upgrade]]
 - [[Non-SAP]]
 
 ## Extensibility & Customization
