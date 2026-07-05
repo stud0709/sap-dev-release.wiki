@@ -16,7 +16,7 @@ This section displays a checklist of all core ABAP reference files (such as glob
   * `Active` (Green): Backend matches the local repository version exactly.
   * `Diff` (Yellow): Backend version differs from the local repository.
   * `Not Installed` (Grey): The object does not yet exist on the SAP system.
-* **Side-by-Side Monaco Diff Editor**:
+* **Side-by-Side Diff Editor**:
   * For any file showing a `Diff` status, click the **Compare** icon (`git-compare`) to open a side-by-side code comparison.
   * Powered by the **Monaco Diff Editor**, it features full ABAP syntax highlighting and synchronized scrolling to easily spot codebase deltas before deploying.
 * **Automatic Version Tracking & Safety Backups**:
@@ -51,13 +51,3 @@ At the bottom of the page, the **SQLite Database Status** card shows the health 
 * **DB Migrations Tracker**: Displays the current database schema version alongside the expected target version.
 * **Integrity Validation Checklist**: Validates that all internal MCP and diagnostics tables (such as `sap_mcp_logs`, `sap_adt_logs`, and version tables) are properly created and indexed.
 * **Fresh Reinstall Database**: Wipes and rebuilds the local SQLite database schema. This is highly useful for cleaning up diagnostic data or resolving local schema corruption, while leaving your secure credentials in `.sap_credentials.json` untouched.
-
----
-
-## 3. Unreachable and Non-ABAP System Support
-
-The Upgrade tab adapts gracefully depending on the connection type, network state, and asynchronous request timing:
-
-* **Race-Free State Management**: Async request tokens prevent stale background loads from previously selected systems from overwriting active dashboard views.
-* **Offline / Unreachable Systems**: If the target system is unreachable, the page remains responsive. The files table displays a status banner (`System is Offline / Unreachable`), and the Database Status card remains fully interactive.
-* **Non-ABAP Systems**: For systems flagged as **"Non-ABAP System"** (such as SAP BTP or sandbox environments), the files table and deployment panels are hidden with a notice: *"This system is configured as Non-ABAP. Reference file upgrades are not applicable."* This prevents accidental deployment requests targeting non-ABAP hosts.
