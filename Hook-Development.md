@@ -125,7 +125,7 @@ If your hook requires multiple steps (e.g., linting, then static validation, the
 
 ## 6. Reference Case Study: "FUGR Descriptions"
 
-The **FUGR Descriptions** hook (`hooks/fugr-descriptions/`) serves as our standard reference implementation:
+The **[FUGR Descriptions](https://github.com/stud0709/sap-dev-release/blob/main/hooks/fugr-descriptions]** hook serves as our standard reference implementation:
 *   **Purpose**: Manages the short description texts of Function Modules within a Function Group (stored in standard SAP table `TFTIT`).
 *   **Aspect Name**: `"descriptions"`
 *   **Fetch Lifecycle**: Executes `fetch.py`, which queries `TFDIR` to locate the group's module list, extracts active descriptions from `TFTIT` via loopback SQL, and formats them into a local staged JSON text file.
@@ -137,4 +137,4 @@ The **FUGR Descriptions** hook (`hooks/fugr-descriptions/`) serves as our standa
 
 For full JSON descriptors, input/output schemas, environment parameters, and code blocks, refer to the developer documentation:
 
-👉 **[HOOK_GUIDE.md](https://github.com/stud0709/sap-dev-release/blob/main/sap-dev/references/HOOK_GUIDE.md)** inside the skill references directory.
+👉 **[HOOK_GUIDE.md](https://github.com/stud0709/sap-dev-release/blob/main/.agents/skills/sap-dev/references/HOOK_GUIDE.md)** inside the skill references directory.
