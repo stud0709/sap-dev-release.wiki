@@ -110,7 +110,7 @@ Some tools (like `sap_read_screen`) cannot reuse an existing ADT endpoint and re
    - Create a new sub-element named `zsapdevrpc` (or any custom path).
    - In the **Handler List** tab, enter the extension class `ZCL_SAP_DEV_RPC_EXT` (which inherits from `ZCL_SAP_DEV_RPC` and allows subclassing custom translation handlers).
    - Save and Activate the ICF node.
-3. **Enable in Dashboard:** Open the SAP-Bridge Web Dashboard, edit your connection, click the **Agent Settings** icon (file with a gear), and check the **RPC Proxy Enabled** checkbox. If you used a custom ICF path, specify it in the **Agent RPC Path** field (defaults to `/sap/bc/zsapdevrpc`).
+3. **Enable in Dashboard:** The daemon automatically probes the availability of the RPC proxy node on startup. If you configured a custom ICF path on your SAP system (other than `/sap/bc/zsapdevrpc`), open the SAP-Bridge Web Dashboard, edit your connection, click the **Agent Settings** icon (file with a gear), and specify your custom path in the **Agent RPC Path** field.
 
 ![Agent Settings](./images/agent_settings.png)
 
