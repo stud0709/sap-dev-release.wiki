@@ -25,7 +25,7 @@ Because the bridge relies on a browser to hook the native network layer, you mus
 
 ## 2. Generate a Local Offer
 Once you have defined your un-routed system in the local `.sap_credentials.json` map:
-1. Ensure the system is statically configured with `tunnel_mode: true`.
+1. Ensure the system is configured with `"auth_type": "WebRTC Tunnel"`.
 2. Run the AI or manually trigger the `sap-bridge` daemon locally. It will bind an ephemeral HTTP configuration port on your `localhost`.
 3. Ask your AI Agent to provide the current tunnel setup URL (the agent will use its internal `sap_bridge_status` tool to retrieve the dynamic link, e.g., `http://127.0.0.1:51217`).
 4. Navigate to this local URL in your web browser. Copy the large Base64 text blob displayed in the **Offer** box.
@@ -36,8 +36,9 @@ Once you have defined your un-routed system in the local `.sap_credentials.json`
 1. Within your remote Citrix / VDI environment, open the web browser (Chrome/Edge is recommended).
 2. To easily launch the tunnel, right-click newly activated `zwebrtc_tunnel` service in `SICF` and select **"Test Service"**. This will open the default browser mapped to the correct endpoint URL.
    - *Note: Ensure you log into the SAP Web interface successfully first via SSO/Basic Auth!*
-   - **CRITICAL**: If your SAP system utilizes SSO (Single Sign-On) or Kerberos, you MUST access this SICF URL via `https://` instead of `http://`.
-   - *How to find the HTTPS port*: If `SICF` "Test Service" opens `http://` by default, execute transaction `SMICM` in the SAP GUI. Navigate to **Goto > Services** (or press Shift+F1) to view the active ICM bindings. Locate the active `HTTPS` port number, and manually adjust your browser URL to point to `https://<hostname>:<https_port>/sap/bc/zwebrtc_tunnel`.
+   - **In case of connection issues (HTTP 400/403)**: Try using `https://` instead of `http://` for the WebRTC URL.
+   - *How to find the HTTPS port*: Execute transaction `SMICM` in the SAP GUI, navigate to **Goto > Services** (or press Shift+F1) to view the active ICM bindings, locate the active `HTTPS` port number, and manually update the browser URL to use that port.
+   - **Important (SSO & Domain Binding)**: When using SSO (`MYSAPSSO2`) over either HTTP or HTTPS, do **NOT** use `127.0.0.1` or `localhost` in the browser's address bar (e.g. `http://127.0.0.1:8000/...`). The browser will reject the SSO cookie with `Cookie “MYSAPSSO2” has been rejected for invalid domain`. You must address the server using its actual hostname (e.g. `http://vhcalnplci:8000/...` or `https://vhcalnplci:44300/...`) so the browser accepts the cookie and routes SSO correctly.
 3. The page will physically load with a header evaluating your target System ID and Client.
 4. Paste the Base64 Offer you copied from step 2 into the `#offerInput` text area.
 5. Click **"Generate Answer"**. 
@@ -61,6 +62,6 @@ The WebRTC tunnel is extremely ephemeral. It survives exclusively inside the exe
 
 ## Troubleshooting
 
-- **`HTTP 403: CSRF token validation failed` Error**: If your AI agent perfectly connects but fails to execute modifications (like `sap_check_syntax`), your remote proxy tab is operating over an insecure `http://` port. Ensure the Citrix/WebGui URL strictly uses `https://` to securely preserve SAP's underlying stateful SSO session cookie!
+- **`HTTP 400 / 403` Session & CSRF Errors**: Chromium-based browsers (Chrome/Edge) silently strip stateful SSO cookies (such as `MYSAPSSO2`) when executing network calls over insecure plain HTTP. If your connection throws a `400 Session Timed Out` or `403 CSRF` validation failure, change your WebRTC browser URL to use `https://` instead of `http://`. Also, ensure you use the actual SAP server hostname (e.g. `http://vhcalnplci:8000/...` or `https://vhcalnplci:44300/...`) instead of the loopback IP (`127.0.0.1` or `localhost`). Accessing via IP (over either HTTP or HTTPS) will cause the browser to reject the `MYSAPSSO2` cookie with `Cookie “MYSAPSSO2” has been rejected for invalid domain`, leading to continuous `403 Forbidden` errors.
 - **`[SEC-FATAL] TUNNEL BOUNDARY VIOLATION` Error**: `sap-bridge` forces absolute Zero-Trust tracking post-connection. If the active Citrix proxy resolves `TD1-200`, but your `.sap_credentials.json` dynamically expects `DTL-100`, the connection pipe will cleanly sever itself to prevent unintended data operations crossing systems. Verify your `?sap-client=XXX` suffix physically aligns with your credentials schema!
 - **`Generating...` Hangs Permanently (Firewall/STUN Block)**: The WebRTC tunnel explicitly requires outbound UDP hole-punching. Both your local IDE and the secure remote browser execute ICE candidate resolution via the public Google STUN server (`stun.l.google.com` on UDP port `19302`). If your corporate firewall strictly blocks outbound UDP traffic or blacklists the `19302` STUN port, the Answer SDP generation will lock up and fail to gather candidates. To fix this, your network engineers must permit outbound UDP egress to `stun.l.google.com:19302` across the secure proxy boundary.
