@@ -38,7 +38,7 @@ Once you have defined your un-routed system in the local `.sap_credentials.json`
    - *Note: Ensure you log into the SAP Web interface successfully first via SSO/Basic Auth!*
    - **In case of connection issues (HTTP 400/403)**: Try using `https://` instead of `http://` for the WebRTC URL.
    - *How to find the HTTPS port*: Execute transaction `SMICM` in the SAP GUI, navigate to **Goto > Services** (or press Shift+F1) to view the active ICM bindings, locate the active `HTTPS` port number, and manually update the browser URL to use that port.
-   - **Important (SSO & Domain Binding)**: you must address the server using its actual hostname (e.g. `http://vhcalnplci:8000/...` or `https://vhcalnplci:44300/...`) so the browser accepts the cookie and routes SSO correctly.
+   - **Important (SSO & Domain Binding)**: you must address the server via HTTPS using its actual hostname (e.g. `https://vhcalnplci:44300/...`) so the browser accepts the cookie and routes SSO correctly.
 3. The page will physically load with a header evaluating your target System ID and Client.
 4. Paste the Base64 Offer you copied from step 2 into the `#offerInput` text area.
 5. Click **"Generate Answer"**. 
