@@ -16,49 +16,41 @@
 
 *Note: Every AI IDE slightly differs in how it handles MCP server and skill registration. Read the documentation of your AI IDE or ask your AI agent to help you with the registration process.*
 
-The `sap-bridge` operates as an orchestrator-agnostic MCP server, fully supporting modern AI IDEs and clients. 
+The `sap-bridge` operates as an orchestrator-agnostic MCP server, running as a **persistent background HTTP/SSE daemon**. This ensures the database, decrypted vault, and Object Guard approvals remain active in memory and are not killed by the IDE's task-cleanup processes.
 
-It uses standard process `stdio` pipelines to communicate with your AI securely and silently in the background.
+### Starting the Daemon
+Before launching your AI IDE, start the server using the provided helper scripts located in your skill's `references/` subfolder:
+* **Windows**: Run `references/start-server.cmd`
+* **macOS / Linux**: Run `references/start-server.sh`
 
-To register the bridge into your orchestrator's MCP config file, assign the absolute path to `sap-bridge` (found in `bin` folder) or follow your AI IDE's documentation. 
+By default, the server binds to loopback (`127.0.0.1`) on port `58454`.
 
-## Windows
+### Client Configuration
+Since most local MCP clients (such as Codex Desktop, Claude Desktop, Cursor, and Antigravity) only support local `stdio` processes, you use the standard **`mcp-remote` proxy bridge**. It translates local Stdio pipes into network calls to the persistent SSE server, automatically handling HTTP-first fallback.
+
+#### 1. In JSON config files (e.g., Claude Desktop, Cursor, Antigravity)
+Add this to your `mcpServers` settings block:
 ```json
 {
   "mcpServers": {
     "sap-bridge": {
-      "command": "C:\\absolute\\path\\to\\sap-bridge.exe",
-      "args": [],
-      "env": {}
+      "command": "npx",
+      "args": [
+        "-y",
+        "mcp-remote@latest",
+        "http://127.0.0.1:58454/mcp"
+      ]
     }
   }
 }
 ```
 
-## Linux
-```json
-{
-  "mcpServers": {
-    "sap-bridge": {
-      "command": "/absolute/path/to/sap-bridge",
-      "args": [],
-      "env": {}
-    }
-  }
-}
-```
-
-## macOS
-```json
-{
-  "mcpServers": {
-    "sap-bridge": {
-      "command": "/absolute/path/to/sap-bridge-darwin-[arm64|amd64]",
-      "args": [],
-      "env": {}
-    }
-  }
-}
+#### 2. In TOML config files (e.g., Codex config.toml)
+Add this to your `.codex/config.toml`:
+```toml
+[mcp_servers.sap-dev]
+command = "npx"
+args = ["-y", "mcp-remote@latest", "http://127.0.0.1:58454/mcp"]
 ```
 
 ## 2. Setting Up Workspace
@@ -81,8 +73,8 @@ ln -s "<reference_location_of_the_skill>\sap-dev" "<your_workspace>\.agents\skil
 
 ## 3. Setting Up Credentials
 
-1. Ask your AI Agent for the current URL of the dashboard (it will run `sap_bridge_status` MCP tool and return `http://127.0.0.1:<some_local_port>`).
-2. Open the provided URL in your standard Web Browser.
+1. Ask your AI Agent for the Dashboard URL (the agent will run the `sap_bridge_status` MCP tool and provide you with the complete, clickable link containing your workspace's unique ID).
+2. Open that URL in your standard Web Browser.
 3. If this is your first time securely booting the Bridge, the Dashboard will check the prerequisites and automatically prompt you to establish your Master Password. This will generate `.sap_credentials.json` at the root of your workspace folder. The credentials, master password hash, and vault state are completely isolated per workspace context.
 4. Once your Web UI encryption is initialized, you can add SAP system connections.
 
