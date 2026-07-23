@@ -54,6 +54,10 @@ Side-loaded MCP extensions live globally inside your IDE-specific **Global Skill
 2. **Global Config Storage**: Configurations are saved per IDE inside `<sap-bridge-dir>/config.json` next to the `sap-bridge` executable.
 3. **Web UI Extensibility Dashboard**: The active **Global Skill Path** is displayed inline under **System Component & Sidecar Engines** with a **`[ Change Directory ]`** button.
 
+> [!TIP]
+> **Server Console Diagnostics & Verification:**  
+> When `sap-bridge` boots or connects to an IDE, inspect the server console output lines tagged with `[SIDECAR INFRA]` and `[SIDECAR SUCCESS]`. The daemon logs the active skill path, the number of tools discovered, and individual tool names (e.g. `[SIDECAR SUCCESS] Discovered 9 dynamic sidecar tool(s)`). If `tools.json` contains JSON syntax errors, explicit traceback lines tagged with `[SIDECAR ERROR]` will be logged immediately.
+
 ---
 
 ## 📄 Extension Manifest Contracts
