@@ -4,6 +4,24 @@ The `sap-bridge` daemon provides a plug-and-play **Side-Loaded MCP Extension Fra
 
 ---
 
+## ⚠️ Critical Architectural Distinction: Side-Loaded MCP Tools vs Workspace Plugins
+
+Do NOT confuse **Side-Loaded MCP Tools** with **Workspace Plugins**:
+
+| Feature | Side-Loaded MCP Extensions | Workspace Plugins |
+| :--- | :--- | :--- |
+| **Location** | `<global-skill-dir>/<extension-name>/` | `.agents/skills/<plugin-id>/` (workspace) |
+| **Manifests** | `skill.json` & `tools.json` | `sap-dev-plugin.json` |
+| **Tool Visibility** | **Native MCP Tools** registered in IDE catalog | Executed indirectly via `sap_execute_plugin` |
+| **Execution** | Automated stdio/Node `/sidecar/exec` by `sap-bridge` | Stdio process spawned on demand by `sap_execute_plugin` |
+| **Handler** | `handler.js` (`module.exports = { executeTool }`) | Custom executable script (e.g. `plugin.js`) |
+
+> [!IMPORTANT]
+> **Side-loaded MCP tools DO NOT use `sap_execute_plugin` or `sap-dev-plugin.json`!**  
+> `sap-bridge` automatically registers all tools in `tools.json` as native MCP tools (like `list_fiori_apps` or `search_docs`) directly in the AI IDE's tool catalog.
+
+---
+
 ## 🏗️ Architecture & Storage
 
 Side-loaded MCP extensions live globally inside your IDE-specific **Global Skill Directory**:
