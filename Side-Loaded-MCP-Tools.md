@@ -57,11 +57,11 @@ Side-loaded MCP extensions live globally inside your IDE-specific **Global Skill
 ### Upstream Skill & Reference Documentation Sync (`SKILL.md` + `references/`)
 
 > [!TIP]
-> **Packaging Evolving 3rd-Party Skill Documentation:**  
+> **Automated Upstream Documentation & Skill Sync:**  
 > When wrapping an evolving 3rd-party skill repository (such as SAP's official `https://github.com/SAP/fiori-tools`):
-> 1. **Prompt Playbook (`SKILL.md`)**: Mirror the upstream `SKILL.md` directly into `<global-skill-dir>/<extension-name>/SKILL.md`. The AI IDE reads this prompt playbook automatically when the skill is active.
-> 2. **Reference Manuals (`references/`)**: Place all supplementary markdown docs (e.g., annotation rules, floorplan specs) into `<global-skill-dir>/<extension-name>/references/`.
-> 3. **Seamless Upstream Upgrades**: When the 3rd-party vendor updates their skill docs or tools, simply pull the latest `SKILL.md` and `references/` folder into your sidecar directory and refresh `tools.json`. Zero changes are ever required in `sap-bridge` or `sap-dev`!
+> 1. **Repository Source Contract (`skill.json`)**: Specify the upstream git source URL in `skill.json` under `"repository": "https://github.com/SAP/fiori-tools"`.
+> 2. **Automated Documentation Mirroring**: AI agents or automated update commands use the `repository` URL to programmatically pull or mirror the latest `SKILL.md` and `references/` directory directly into the sidecar extension folder.
+> 3. **Zero Host Code Coupling**: Because prompt playbooks, reference manuals, and tool schemas are 100% self-contained inside `<global-skill-dir>/<extension-name>/`, updating upstream docs never breaks or requires code changes in `sap-bridge` or `sap-dev`!
 
 ---
 
