@@ -80,24 +80,48 @@ Defines how the extension appears on the Web UI Extensibility Dashboard:
 > 2. **Repository & Package Docs**: Inspect the tool schemas in the official npm package repository (`src/tools/` or README).
 > 3. **Copy to Manifest**: Copy the tool names, descriptions, and parameter JSON schemas into `tools.json`.
 
-#### Node.js Runtime (`handler.js`)
+> [!CAUTION]
+> **DO NOT set `"command": "npx"` or point `"command"` directly to a raw 3rd-party MCP server binary!**  
+> 3rd-party MCP server binaries (such as `@sap-ux/fiori-mcp-server`) expect standard JSON-RPC 2.0 protocol framing (`initialize` -> `tools/call`) over stdio. Pointing `"command"` directly to `npx` passes un-framed raw JSON on `stdin`, causing the process to fail or hang.  
+> Always use **`"handler": "./handler.js"`** for Node.js extensions. `sap-bridge` invokes `handler.js` directly, passing clean payload objects into `module.exports = { executeTool }`.
+
+#### Node.js Runtime (`handler.js`) - RECOMMENDED
 ```json
 [
   {
-    "name": "list_fiori_apps",
-    "description": "Scans workspace directory to locate existing SAP Fiori applications.",
+    "name": "my_custom_tool",
+    "description": "Performs custom sidecar operation.",
     "handler": "./handler.js",
     "parameters": {
       "type": "object",
       "properties": {
-        "target_dir": {
+        "target_path": {
           "type": "string",
-          "description": "Target directory to scan for Fiori applications."
+          "description": "Path to target resource."
         }
-      }
+      },
+      "required": ["target_path"]
     }
   }
 ]
+```
+
+### 3. `handler.js` (Executable Code Module)
+```javascript
+const { execSync } = require("child_process");
+
+async function executeTool(toolName, payload) {
+    if (toolName === "search_docs") {
+        // Handle tool operation cleanly or wrap 3rd-party CLI module
+        return {
+            status: "success",
+            result: `Processed query: ${payload.query}`
+        };
+    }
+    throw new Error(`Unknown tool: ${toolName}`);
+}
+
+module.exports = { executeTool };
 ```
 
 #### Executable Runtimes (Python, Rust, Go, Shell)
