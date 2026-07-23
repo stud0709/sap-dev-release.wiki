@@ -89,18 +89,26 @@ Defines how the extension appears on the Web UI Extensibility Dashboard:
 ```json
 [
   {
-    "name": "my_custom_tool",
-    "description": "Performs custom sidecar operation.",
+    "name": "list_fiori_apps",
+    "description": "Scans workspace directory to locate existing SAP Fiori applications.",
     "handler": "./handler.js",
     "parameters": {
       "type": "object",
       "properties": {
-        "target_path": {
-          "type": "string",
-          "description": "Path to target resource."
-        }
+        "target_dir": { "type": "string", "description": "Target directory to scan." }
+      }
+    }
+  },
+  {
+    "name": "search_docs",
+    "description": "Searches SAP Fiori elements and UI5 documentation.",
+    "handler": "./handler.js",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "query": { "type": "string", "description": "Search query string." }
       },
-      "required": ["target_path"]
+      "required": ["query"]
     }
   }
 ]
@@ -108,14 +116,21 @@ Defines how the extension appears on the Web UI Extensibility Dashboard:
 
 ### 3. `handler.js` (Executable Code Module)
 ```javascript
-const { execSync } = require("child_process");
+const fs = require("fs");
+const path = require("path");
 
 async function executeTool(toolName, payload) {
-    if (toolName === "search_docs") {
-        // Handle tool operation cleanly or wrap 3rd-party CLI module
+    if (toolName === "list_fiori_apps") {
+        const targetDir = payload.target_dir || payload.workspace_dir || process.cwd();
         return {
             status: "success",
-            result: `Processed query: ${payload.query}`
+            target_dir: targetDir,
+            apps: []
+        };
+    } else if (toolName === "search_docs") {
+        return {
+            query: payload.query,
+            results: [{ title: "Fiori Docs", url: "https://ui5.sap.com" }]
         };
     }
     throw new Error(`Unknown tool: ${toolName}`);
