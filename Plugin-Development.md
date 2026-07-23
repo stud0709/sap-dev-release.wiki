@@ -1,6 +1,8 @@
 # Plugin Development & Extensibility
 
-The `sap-dev` AI Skill supports dynamic, on-demand extensibility through **Standalone Plugins**. Plugins are project-local scripts (Node.js, Python, Bash, etc.) residing directly in your workspace. They allow the agent to execute complex multi-step routines, custom function modules, or OData integrations on the target SAP backend under a secure execution context.
+> [!IMPORTANT]
+> **Looking to integrate 3rd-party MCP servers, SAP Fiori tools, or external tool engines?**  
+> Do not build a workspace plugin for sidecar MCP servers. Refer to **[[Side-Loaded MCP Tools]]** instead! Workspace plugins described on this page are used exclusively for project-local execution scripts run via `sap_execute_plugin`.
 
 ---
 
