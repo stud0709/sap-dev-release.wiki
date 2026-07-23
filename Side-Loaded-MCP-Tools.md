@@ -52,7 +52,16 @@ Side-loaded MCP extensions live globally inside your IDE-specific **Global Skill
 ### IDE Detection & Configuration
 1. **Dynamic IDE Handshake**: When an AI IDE (e.g. `antigravity`, `gemini`, `codex`, `cursor`, `claude`) initializes an MCP connection via `/mcp`, `sap-bridge` records the active client IDE name.
 2. **Global Config Storage**: Configurations are saved per IDE inside `<sap-bridge-dir>/config.json` next to the `sap-bridge` executable.
-3. **Web UI Extensibility Dashboard**: The active **Global Skill Path** is displayed inline under **System Component & Sidecar Engines** with a **`[ Change Directory ]`** button.
+3. **Interactive Dashboard Controls**: On the Web UI **Extensibility** tab, the active **Global Skill Path** is displayed inline under **System Component & Sidecar Engines** with a **`[ Change Directory ]`** button.
+
+### Upstream Skill & Reference Documentation Sync (`SKILL.md` + `references/`)
+
+> [!TIP]
+> **Packaging Evolving 3rd-Party Skill Documentation:**  
+> When wrapping an evolving 3rd-party skill repository (such as SAP's official `https://github.com/SAP/fiori-tools`):
+> 1. **Prompt Playbook (`SKILL.md`)**: Mirror the upstream `SKILL.md` directly into `<global-skill-dir>/<extension-name>/SKILL.md`. The AI IDE reads this prompt playbook automatically when the skill is active.
+> 2. **Reference Manuals (`references/`)**: Place all supplementary markdown docs (e.g., annotation rules, floorplan specs) into `<global-skill-dir>/<extension-name>/references/`.
+> 3. **Seamless Upstream Upgrades**: When the 3rd-party vendor updates their skill docs or tools, simply pull the latest `SKILL.md` and `references/` folder into your sidecar directory and refresh `tools.json`. Zero changes are ever required in `sap-bridge` or `sap-dev`!
 
 ---
 
