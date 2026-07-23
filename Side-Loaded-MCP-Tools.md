@@ -67,8 +67,8 @@ Side-loaded MCP extensions live globally inside your IDE-specific **Global Skill
 
 ## 📄 Extension Manifest Contracts
 
-### 1. `skill.json` (Dashboard Component Manifest)
-Defines how the extension appears on the Web UI Extensibility Dashboard:
+### 1. `extension.json` / `sidecar.json` / `skill.json` (Dashboard Component Manifest)
+Configures how the extension appears on the Web UI Extensibility Dashboard (`extension.json`, `sidecar.json`, or `skill.json`):
 ```json
 {
   "name": "sap-fiori-tools",
