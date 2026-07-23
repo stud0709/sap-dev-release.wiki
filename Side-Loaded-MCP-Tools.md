@@ -58,8 +58,8 @@ Side-loaded MCP extensions live globally inside your IDE-specific **Global Skill
 
 > [!TIP]
 > **Automated Upstream Documentation & Skill Sync:**  
-> When wrapping an evolving 3rd-party skill repository (such as SAP's official `https://github.com/SAP/fiori-tools`):
-> 1. **Repository Source Contract (`skill.json`)**: Specify the upstream git source URL in `skill.json` under `"repository": "https://github.com/SAP/fiori-tools"`.
+> When wrapping an evolving 3rd-party skill repository (such as SAP's official `https://github.com/SAP/open-ux-tools`):
+> 1. **Repository Source Contract (`skill.json`)**: Specify the upstream git source URL in `skill.json` under `"repository": "https://github.com/SAP/open-ux-tools"`.
 > 2. **Automated Documentation Mirroring**: AI agents or automated update commands use the `repository` URL to programmatically pull or mirror the latest `SKILL.md` and `references/` directory directly into the sidecar extension folder.
 > 3. **Zero Host Code Coupling**: Because prompt playbooks, reference manuals, and tool schemas are 100% self-contained inside `<global-skill-dir>/<extension-name>/`, updating upstream docs never breaks or requires code changes in `sap-bridge` or `sap-dev`!
 
@@ -74,7 +74,7 @@ Defines how the extension appears on the Web UI Extensibility Dashboard:
   "name": "sap-fiori-tools",
   "title": "SAP Fiori Tools Extension",
   "version": "1.0.0",
-  "repository": "https://github.com/SAP/fiori-tools"
+  "repository": "https://github.com/SAP/open-ux-tools"
 }
 ```
 
