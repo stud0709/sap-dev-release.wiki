@@ -4,17 +4,17 @@ The `sap-bridge` daemon provides a plug-and-play **Side-Loaded MCP Extension Fra
 
 ---
 
-## ⚠️ Critical Architectural Distinction: Side-Loaded MCP Tools vs Workspace Plugins
+## ⚠️ Critical Architectural Distinction: Extensibility Paradigms
 
-Do NOT confuse **Side-Loaded MCP Tools** with **Workspace Plugins**:
+Do NOT confuse **Side-Loaded MCP Extensions** with **Workspace Plugins** or **Aspect Hooks**:
 
-| Feature | Side-Loaded MCP Extensions | Workspace Plugins |
-| :--- | :--- | :--- |
-| **Location** | `<global-skill-dir>/<extension-name>/` | `.agents/skills/<plugin-id>/` (workspace) |
-| **Manifests** | `skill.json` & `tools.json` | `sap-dev-plugin.json` |
-| **Tool Visibility** | **Native MCP Tools** registered in IDE catalog | Executed indirectly via `sap_execute_plugin` |
-| **Execution** | Automated stdio/Node `/sidecar/exec` by `sap-bridge` | Stdio process spawned on demand by `sap_execute_plugin` |
-| **Handler** | `handler.js` (`module.exports = { executeTool }`) | Custom executable script (e.g. `plugin.js`) |
+| Feature | 🔌 Side-Loaded MCP Extensions | 🧩 Workspace Plugins | 🪝 Aspect Hooks |
+| :--- | :--- | :--- | :--- |
+| **Location** | `<global-skill-dir>/<extension-name>/` | `.agents/skills/<plugin-id>/` (workspace) | `hooks/<hook-id>/` (workspace) |
+| **Manifests** | `skill.json` & `tools.json` | `sap-dev-plugin.json` | `hook.json` |
+| **Tool Visibility** | **Native MCP Tools** registered in IDE catalog | Invoked indirectly via `sap_execute_plugin` | Invoked implicitly during `sap_fetch` / `sap_push` |
+| **Execution** | Automated stdio/Node `/sidecar/exec` by `sap-bridge` | Stdio process spawned on demand by `sap_execute_plugin` | Interceptor script called during object fetch/push |
+| **Handler** | `handler.js` (`module.exports = { executeTool }`) | Custom executable script (e.g. `plugin.js`) | Custom interceptor script (e.g. `hook.js`) |
 
 > [!IMPORTANT]
 > **Side-loaded MCP tools DO NOT use `sap_execute_plugin` or `sap-dev-plugin.json`!**  
