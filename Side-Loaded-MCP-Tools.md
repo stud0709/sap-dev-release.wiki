@@ -70,7 +70,15 @@ Defines how the extension appears on the Web UI Extensibility Dashboard:
 ```
 
 ### 2. `tools.json` (MCP Tool Registry & Parameter Schemas)
-Defines the MCP tools registered into the IDE tool catalog:
+
+> [!IMPORTANT]
+> **`tools.json` must contain an explicit array of individual tool definitions!**  
+> Do NOT define a single generic tool (e.g. `fiori_mcp_server`). Instead, list each specific tool capability (e.g. `list_fiori_apps`, `generate_fiori_app_odata`, `search_docs`) as an item in the `tools.json` JSON array.
+>
+> **How to discover tools & parameter signatures from 3rd-party MCP servers:**
+> 1. **Stdio Query (`tools/list`)**: Launch the target MCP server (e.g. `npx -y @sap-ux/fiori-mcp-server`) and send a standard MCP `tools/list` JSON-RPC query.
+> 2. **Repository & Package Docs**: Inspect the tool schemas in the official npm package repository (`src/tools/` or README).
+> 3. **Copy to Manifest**: Copy the tool names, descriptions, and parameter JSON schemas into `tools.json`.
 
 #### Node.js Runtime (`handler.js`)
 ```json
