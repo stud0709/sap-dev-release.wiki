@@ -54,10 +54,6 @@ Side-loaded MCP extensions live globally inside your IDE-specific **Global Skill
 2. **Global Config Storage**: Configurations are saved per IDE inside `<sap-bridge-dir>/config.json` next to the `sap-bridge` executable.
 3. **Web UI Extensibility Dashboard**: The active **Global Skill Path** is displayed inline under **System Component & Sidecar Engines** with a **`[ Change Directory ]`** button.
 
-> [!TIP]
-> **Server Console Diagnostics & Verification:**  
-> When `sap-bridge` boots or connects to an IDE, inspect the server console output lines tagged with `[SIDECAR INFRA]` and `[SIDECAR SUCCESS]`. The daemon logs the active skill path, the number of tools discovered, and individual tool names (e.g. `[SIDECAR SUCCESS] Discovered 9 dynamic sidecar tool(s)`). If `tools.json` contains JSON syntax errors, explicit traceback lines tagged with `[SIDECAR ERROR]` will be logged immediately.
-
 ---
 
 ## 📄 Extension Manifest Contracts
@@ -119,11 +115,16 @@ Defines how the extension appears on the Web UI Extensibility Dashboard:
 ```
 
 ### 3. `handler.js` (Executable Code Module)
+
+`handler.js` exports a single function `executeTool(toolName, payload)`. Depending on the tool, `handler.js` can either execute native Node.js logic directly or delegate to 3rd-party npm packages / CLI binaries:
+
 ```javascript
 const fs = require("fs");
 const path = require("path");
+const { execSync } = require("child_process");
 
 async function executeTool(toolName, payload) {
+    // Pattern A: Native Node.js logic (direct execution)
     if (toolName === "list_fiori_apps") {
         const targetDir = payload.target_dir || payload.workspace_dir || process.cwd();
         return {
@@ -131,13 +132,20 @@ async function executeTool(toolName, payload) {
             target_dir: targetDir,
             apps: []
         };
-    } else if (toolName === "search_docs") {
+    } 
+    
+    // Pattern B: Delegating to 3rd-party npm packages or CLI tools
+    else if (toolName === "generate_fiori_app_odata") {
+        // Execute 3rd-party npm package / CLI tool safely via child_process
+        const cmd = `npx -y @sap-ux/create --template ${payload.floorplan}`;
+        const output = execSync(cmd, { cwd: payload.project?.targetFolder, encoding: "utf-8" });
         return {
-            query: payload.query,
-            results: [{ title: "Fiori Docs", url: "https://ui5.sap.com" }]
+            status: "success",
+            output: output
         };
     }
-    throw new Error(`Unknown tool: ${toolName}`);
+
+    throw new Error(`Unknown tool execution request: ${toolName}`);
 }
 
 module.exports = { executeTool };
