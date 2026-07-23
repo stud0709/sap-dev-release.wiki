@@ -34,6 +34,13 @@ Side-loaded MCP extensions live globally inside your IDE-specific **Global Skill
 └── handler.js   <-- (Optional) Executable Node.js handler module
 ```
 
+> [!CAUTION]
+> **DO NOT create sidecar extensions inside your project workspace root (`<workspace_dir>/.agents/skills/`)!**  
+> Workspace-local `.agents/skills/` paths are NOT scanned for side-loaded MCP tools. Sidecar extensions MUST be placed inside the active IDE's **Global Skill Directory**:
+> - **Google Gemini / Antigravity:** `%USERPROFILE%\.gemini\config\skills\` (or `~/.gemini/config/skills/`)
+> - **Codex:** `%USERPROFILE%\.codex\skills\` (or `~/.codex/skills/`)
+> - **Cursor / Claude / Other IDEs:** The global skill directory path configured on the Web UI Extensibility tab under **System Component & Sidecar Engines**.
+
 ### IDE Detection & Configuration
 1. **Dynamic IDE Handshake**: When an AI IDE (e.g. `antigravity`, `gemini`, `codex`, `cursor`, `claude`) initializes an MCP connection via `/mcp`, `sap-bridge` records the active client IDE name.
 2. **Global Config Storage**: Configurations are saved per IDE inside `<sap-bridge-dir>/config.json` next to the `sap-bridge` executable.
