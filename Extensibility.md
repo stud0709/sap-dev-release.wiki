@@ -4,7 +4,21 @@ The `sap-dev` AI Skill supports dynamic, on-demand extensibility to customize ho
 
 ---
 
-## 1. Extensibility Paradigms: Side-Loaded MCP Tools, Plugins vs. Hooks
+## 1. When to Choose What (Decision Tree)
+
+```mermaid
+graph TD
+    A["What do you want to build?"] --> B{"Is it a 3rd-party MCP server, Fiori tool, or external CLI tool engine?"}
+    B -- Yes --> C["🔌 Side-Loaded MCP Extension"]
+    B -- No --> D{"Do you want to intercept sap_fetch or sap_push for specific SAP object types?"}
+    D -- Yes --> E["🪝 Aspect Hook"]
+    D -- No --> F{"Do you want to run a workspace-local diagnostic script or batch RFC routine?"}
+    F -- Yes --> G["🧩 Workspace Plugin"]
+```
+
+---
+
+## 2. Extensibility Paradigms Comparison
 
 The daemon supports three execution models for extending functionality:
 
