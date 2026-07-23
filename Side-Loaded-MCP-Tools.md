@@ -32,9 +32,7 @@ Defines how the extension appears on the Web UI Extensibility Dashboard:
   "name": "sap-fiori-tools",
   "title": "SAP Fiori Tools Extension",
   "version": "1.0.0",
-  "upstream_version": "1.0.0",
-  "repository": "https://github.com/SAP/fiori-tools",
-  "status": "ok"
+  "repository": "https://github.com/SAP/fiori-tools"
 }
 ```
 
