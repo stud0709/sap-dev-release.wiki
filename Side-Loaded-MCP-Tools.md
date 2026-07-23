@@ -41,6 +41,14 @@ Side-loaded MCP extensions live globally inside your IDE-specific **Global Skill
 > - **Codex:** `%USERPROFILE%\.codex\skills\` (or `~/.codex/skills/`)
 > - **Cursor / Claude / Other IDEs:** The global skill directory path configured on the Web UI Extensibility tab under **System Component & Sidecar Engines**.
 
+### Modular Skill Isolation & Self-Containment
+
+> [!IMPORTANT]
+> **Side-loaded skills are 100% self-contained!**  
+> All prompt playbooks (`SKILL.md`), tool schemas (`tools.json`), metadata manifests (`skill.json`), and executable scripts live exclusively inside `<global-skill-dir>/<extension-name>/`.
+> - **Zero Core Payload Pollution**: Sidecar extensions must NEVER modify, pollute, or add files to the core host skill directory (`.agents/skills/sap-dev/`).
+> - **Modular Plug-and-Play**: A sidecar extension can be added or deleted cleanly by simply copying or removing its folder from the Global Skill Directory.
+
 ### IDE Detection & Configuration
 1. **Dynamic IDE Handshake**: When an AI IDE (e.g. `antigravity`, `gemini`, `codex`, `cursor`, `claude`) initializes an MCP connection via `/mcp`, `sap-bridge` records the active client IDE name.
 2. **Global Config Storage**: Configurations are saved per IDE inside `<sap-bridge-dir>/config.json` next to the `sap-bridge` executable.
