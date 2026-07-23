@@ -65,51 +65,58 @@ Side-loaded MCP extensions live globally inside your IDE-specific **Global Skill
 
 ---
 
-## 📄 Extension Manifest Contracts
+## 📄 Extension Manifest Contract (`sap-dev-extension.json`)
 
-### 1. `extension.json` / `sidecar.json` / `skill.json` (Dashboard Component Manifest)
-Configures how the extension appears on the Web UI Extensibility Dashboard (`extension.json`, `sidecar.json`, or `skill.json`):
+Sidecar extensions are flagged and configured via a single unified manifest file named **`sap-dev-extension.json`** (similar to `sap-dev-plugin.json` for plugins). It merges repository metadata, version tracking, and MCP tool schemas into a single clean contract:
+
 ```json
 {
   "name": "sap-fiori-tools",
   "title": "SAP Fiori Tools Extension",
   "version": "1.0.0",
-  "repository": "https://github.com/SAP/open-ux-tools"
+  "repository": "https://github.com/SAP/open-ux-tools",
+  "npm_package": "@sap-ux/fiori-mcp-server",
+  "tools": [
+    {
+      "name": "list_fiori_apps",
+      "description": "Scans workspace directory to locate existing SAP Fiori applications.",
+      "handler": "./handler.js",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "target_dir": { "type": "string", "description": "Target directory to scan." }
+        }
+      }
+    },
+    {
+      "name": "search_docs",
+      "description": "Searches SAP Fiori elements and UI5 documentation.",
+      "handler": "./handler.js",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "query": { "type": "string", "description": "Search query string." }
+        },
+        "required": ["query"]
+      }
+    }
+  ]
 }
 ```
 
-### 2. `tools.json` (MCP Tool Registry & Parameter Schemas)
-
 > [!IMPORTANT]
-> **`tools.json` must contain an explicit array of individual tool definitions!**  
-> Do NOT define a single generic tool (e.g. `fiori_mcp_server`). Instead, list each specific tool capability (e.g. `list_fiori_apps`, `generate_fiori_app_odata`, `search_docs`) as an item in the `tools.json` JSON array.
+> **The `tools` array must define explicit individual tool definitions!**  
+> Do NOT define a single generic tool (e.g. `fiori_mcp_server`). Instead, list each specific tool capability (e.g. `list_fiori_apps`, `generate_fiori_app_odata`, `search_docs`) in the `tools` JSON array.
 >
 > **How to discover tools & parameter signatures from 3rd-party MCP servers:**
 > 1. **Stdio Query (`tools/list`)**: Launch the target MCP server (e.g. `npx -y @sap-ux/fiori-mcp-server`) and send a standard MCP `tools/list` JSON-RPC query.
 > 2. **Repository & Package Docs**: Inspect the tool schemas in the official npm package repository (`src/tools/` or README).
-> 3. **Copy to Manifest**: Copy the tool names, descriptions, and parameter JSON schemas into `tools.json`.
+> 3. **Copy to Manifest**: Copy the tool names, descriptions, and parameter JSON schemas into `sap-dev-extension.json`.
 
 > [!CAUTION]
 > **DO NOT set `"command": "npx"` or point `"command"` directly to a raw 3rd-party MCP server binary!**  
 > 3rd-party MCP server binaries (such as `@sap-ux/fiori-mcp-server`) expect standard JSON-RPC 2.0 protocol framing (`initialize` -> `tools/call`) over stdio. Pointing `"command"` directly to `npx` passes un-framed raw JSON on `stdin`, causing the process to fail or hang.  
 > Always use **`"handler": "./handler.js"`** for Node.js extensions. `sap-bridge` invokes `handler.js` directly, passing clean payload objects into `module.exports = { executeTool }`.
-
-#### Node.js Runtime (`handler.js`) - RECOMMENDED
-```json
-[
-  {
-    "name": "list_fiori_apps",
-    "description": "Scans workspace directory to locate existing SAP Fiori applications.",
-    "handler": "./handler.js",
-    "parameters": {
-      "type": "object",
-      "properties": {
-        "target_dir": { "type": "string", "description": "Target directory to scan." }
-      }
-    }
-  },
-  {
-    "name": "search_docs",
     "description": "Searches SAP Fiori elements and UI5 documentation.",
     "handler": "./handler.js",
     "parameters": {
