@@ -25,8 +25,8 @@ your-workspace/
 ### Secured Loopback Mechanism
 1. **Runner Invocation:** The AI Agent invokes the plugin script using the `sap_execute_plugin` MCP tool.
 2. **Ephemeral Context Injection:** The daemon generates a short-lived execution token (`SAP_BRIDGE_TOKEN`) and injects it (along with the daemon base URL and System ID) into the script's environment.
-3. **Loopback Requests:** The script uses standard HTTP calls to query the daemon's loopback endpoints (`/api/guarded/rpc`, `/api/guarded/request`, or `/api/guarded/sql`), authenticating requests using the Bearer token.
-4. **Guard Evaluation:** The daemon validates the Bearer token, automatically resolves the associated workspace, system connection, and enforces security policies (API and Object Guards) before forwarding the request to the SAP backend.
+3. **Loopback Requests:** The script uses standard HTTP calls to query the daemon's loopback endpoints (`/api/guarded/rpc`, `/api/guarded/request`, `/api/guarded/sql`, or `/api/guarded/settings`), authenticating requests using the Bearer token.
+4. **Guard Evaluation:** The daemon validates the Bearer token, automatically resolves the associated workspace/system connection context, and enforces security policies (API/Object Guards or encryption checks) before forwarding requests to the SAP backend or vault.
 
 ---
 

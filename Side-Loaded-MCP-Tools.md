@@ -1,0 +1,87 @@
+# Side-Loaded MCP Tools & Sidecar Extensions
+
+The `sap-bridge` daemon provides a plug-and-play **Side-Loaded MCP Extension Framework**. This allows developers and AI agents to side-load custom MCP tools, external sidecar engines (such as SAP Fiori tools), and prompt playbooks into `sap-bridge` without modifying or recompiling the Go binary.
+
+---
+
+## 🏗️ Architecture & Storage
+
+Side-loaded MCP extensions live globally inside your IDE-specific **Global Skill Directory**:
+
+```text
+<global-skill-dir>/<extension-name>/
+├── skill.json   <-- Component Metadata & Version Manifest
+├── tools.json   <-- MCP Tool Definitions & Parameter Schemas
+├── SKILL.md     <-- AI Prompt Playbook (Indexed by AI IDE on boot)
+└── handler.js   <-- (Optional) Executable Node.js handler module
+```
+
+### IDE Detection & Configuration
+1. **Dynamic IDE Handshake**: When an AI IDE (e.g. `antigravity`, `gemini`, `codex`, `cursor`, `claude`) initializes an MCP connection via `/mcp`, `sap-bridge` records the active client IDE name.
+2. **Global Config Storage**: Configurations are saved per IDE inside `<sap-bridge-dir>/config.json` next to the `sap-bridge` executable.
+3. **Web UI Extensibility Dashboard**: The active **Global Skill Path** is displayed inline under **System Component & Sidecar Engines** with a **`[ Change Directory ]`** button.
+
+---
+
+## 📄 Extension Manifest Contracts
+
+### 1. `skill.json` (Dashboard Component Manifest)
+Defines how the extension appears on the Web UI Extensibility Dashboard:
+```json
+{
+  "name": "sap-fiori-tools",
+  "title": "SAP Fiori Tools Extension",
+  "version": "1.0.0",
+  "upstream_version": "1.0.0",
+  "repository": "https://github.com/SAP/fiori-tools",
+  "status": "ok"
+}
+```
+
+### 2. `tools.json` (MCP Tool Registry & Parameter Schemas)
+Defines the MCP tools registered into the IDE tool catalog:
+
+#### Node.js Runtime (`handler.js`)
+```json
+[
+  {
+    "name": "list_fiori_apps",
+    "description": "Scans workspace directory to locate existing SAP Fiori applications.",
+    "handler": "./handler.js",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "target_dir": {
+          "type": "string",
+          "description": "Target directory to scan for Fiori applications."
+        }
+      }
+    }
+  }
+]
+```
+
+#### Executable Runtimes (Python, Rust, Go, Shell)
+```json
+[
+  {
+    "name": "python_analyzer_tool",
+    "description": "Runs Python-based static analysis.",
+    "command": "python",
+    "args": ["./analyze.py"],
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "query": { "type": "string" }
+      }
+    }
+  }
+]
+```
+
+---
+
+## ⚡ Loading & Refreshing Side-Loaded Tools
+1. Copy or clone your extension directory into your IDE's Global Skill Directory.
+2. Click **Refresh** on the Web UI Extensibility tab (or reconnect your IDE).
+3. `sap-bridge` dynamically discovers `tools.json` and exposes all side-loaded MCP tools directly to your AI IDE!

@@ -27,6 +27,7 @@ And then there is the "SAP Factor." Much like *Isla de Muerta* from *Pirates of 
 ## Extensibility & Customization
 
 - [[Extensibility]]
+  - [[Side-Loaded MCP Tools]]
   - [[Plugin Development|Plugin-Development]]
   - [[Hook Development|Hook-Development]]
 
