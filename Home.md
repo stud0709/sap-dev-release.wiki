@@ -27,19 +27,31 @@ And then there is the "SAP Factor." Much like *Isla de Muerta* from *Pirates of 
 ## Extensibility & Customization
 
 - [[Extensibility]]
-  - [[Side-Loaded MCP Tools]]
   - [[Plugin Development|Plugin-Development]]
   - [[Hook Development|Hook-Development]]
 
 ## A typical `sap-dev` workflow
 
-Every tool in the `sap-dev` toolset requires the absolute path to your active project folder passed via the `workspace_dir` parameter. This allows the backend daemon (`sap-bridge`) to dynamically resolve credentials and local SQLite states for your workspace without requiring global initialization.
+Every tool in the `sap-dev` toolset requires the absolute path to your active project folder passed via the `workspace_dir` parameter. This allows the backend daemon (`sap-bridge`) to dynamically resolve credentials, vault encryption keys, and local SQLite states for your workspace without requiring global initialization.
 
-To start working:
-- Ask the agent for the Dashboard URL (or call `sap_bridge_status` to retrieve it).
-- Open the Dashboard and unlock your workspace using the password established during the [[Setup]].
+### Step-by-Step Workflow
 
-Once the workspace is unlocked, the agent will have access to the configured SAP systems and can execute tools.
+1. **Start the `sap-bridge` Server FIRST**:  
+   Always start the `sap-bridge` background server **before** launching your AI IDE (VS Code, Cursor, Antigravity, etc.). Use the provided helper scripts:
+   - **Windows**: `references/start-server.cmd`
+   - **macOS / Linux**: `references/start-server.sh`  
+   *Starting the server first ensures the persistent HTTP/SSE daemon (`http://127.0.0.1:58454/mcp`) is active when your IDE's `mcp-remote` adapter connects at startup.*
+
+2. **Open Your AI IDE & Project Workspace**:  
+   Launch your IDE with your project directory open. The IDE connects automatically to the running `sap-bridge` server via MCP.
+
+3. **Access the Web Dashboard via Workspace Links**:  
+   When your agent initiates a workspace session, `sap-bridge` automatically generates convenient URL shortcut links directly in your project root directory (e.g. `open-dashboard.url` on Windows or `open-dashboard.desktop` on Linux). Double-clicking this link opens the Web Dashboard in your browser with your project's `?workspace_id=...` pre-populated. Alternatively, ask your AI agent for the Dashboard link - this will also create the shortcut. 
+
+4. **Unlock the Credentials Vault**:  
+   Open the Web Dashboard link and enter the master password created during [[Setup]] to unlock your workspace vault.
+
+Once the workspace is unlocked, the AI agent has access to your configured SAP systems and can execute tools.
 
 > [!NOTE]
-> When unlocking the workspace, verify that the workspace directory shown on the login screen matches your active project folder.
+> When unlocking the workspace on the login screen, verify that the workspace directory displayed matches your active project folder.

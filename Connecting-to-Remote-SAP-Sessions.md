@@ -13,18 +13,18 @@ This document describes how to deploy the tunnel and manage the connection succe
 Because the bridge relies on a browser to hook the native network layer inside Citrix/VDI, you must deploy the proxy class into the target SAP system:
 
 1. Connect to the target SAP system via SAP Logon or ADT inside your secure remote session (e.g. Citrix).
-2. Create or navigate to the exact ABAP proxy class provided with your agent: `ZCL_SAPDEV_TUNNEL` in your `$tmp` package.
-3. Paste the provided class code (from `.agents/skills/sap-dev/references/zcl_sapdev_tunnel.clas.abap`) into the source code window and activate it.
+2. Create or navigate to the exact ABAP proxy class provided with your agent: `ZCL_SAP_DEV_TUNNEL` in your `$tmp` package.
+3. Paste the provided class code (from `.agents/skills/sap-dev/references/zcl_sap_dev_tunnel.clas.abap`) into the source code window and activate it.
 4. Open SAP Transaction `SICF`.
-5. Navigate to `default_host` -> `sap` -> `bc` and create a New Sub-Element named `zsapdev_tunnel`.
-6. Open the newly created node, navigate to the **Handler List** tab, and enter `ZCL_SAPDEV_TUNNEL` as the handler.
+5. Navigate to `default_host` -> `sap` -> `bc` and create a New Sub-Element named `zsapdevtunnel`.
+6. Open the newly created node, navigate to the **Handler List** tab, and enter `ZCL_SAP_DEV_TUNNEL` as the handler.
 7. Save the node, right-click it in the tree, and select **Activate Service**.
 
 ---
 
 ## 2. Copy the Tunnel Pairing Token
 
-Once your system is defined in your `sap-bridge` Web UI Dashboard (`http://localhost:58454`):
+In your `sap-bridge` Web UI Dashboard:
 
 1. Ensure the system is configured with `"auth_type": "Tunnel"`.
 2. In the `sap-bridge` Web UI Dashboard card for your system, click **"Copy Tunnel Pairing Token"**.
@@ -35,11 +35,10 @@ Once your system is defined in your `sap-bridge` Web UI Dashboard (`http://local
 ## 3. Connect via Remote Session (Citrix / VDI)
 
 1. Within your remote VDI / Citrix environment, open the web browser (Chrome, Edge, or Firefox).
-2. In SAP Transaction `SICF`, right-click your `zsapdev_tunnel` service and select **"Test Service"** (or open the service URL `https://<sap-host>:<port>/sap/bc/zsapdevtunnel`).
+2. In SAP Transaction `SICF`, right-click your `zsapdevtunnel` service and select **"Test Service"** (or open the service URL `https://<sap-host>:<port>/sap/bc/zsapdevtunnel`).
 3. Paste the Base64 **Tunnel Pairing Token** into the token input box on the page.
 4. Click **"Connect Tunnel"**.
 5. The browser decodes the topic and relay servers, populates the fields, saves them to browser `localStorage`, and connects to the Nostr relays.
-6. **Zero Copy-Back Required**: Unlike legacy WebRTC, you do **not** need to copy any answer SDP back! Both your local `sap-bridge` and the Citrix browser page subscribe to the same Nostr relay topic and establish communication automatically.
 
 ---
 
@@ -52,5 +51,21 @@ Once your system is defined in your `sap-bridge` Web UI Dashboard (`http://local
 
 ## Troubleshooting
 
-- **Ephemeral Security**: Requests use ephemeral Nostr messages (`kind: 20000`), processed purely in memory on Nostr relays without writing anything to disk.
-- **Large Payloads**: Payloads are compressed with native browser `gzip` and sliced into 32 KB chunk events. If a relay drops a chunk, `sap-bridge`'s sliding 3s inactivity timer automatically issues a `nack` event to fetch the missing chunk from the browser's short 30s cache.
+### 1. Relay & Topic Configuration
+- **System Settings Configuration**: Nostr Relay URLs and Workspace Topics are configured per SAP system in the `sap-bridge` Web UI Dashboard. Edit your SAP system card settings to adjust the list of active Nostr relay servers.
+- **Firewall & Proxy Restrictions in VDI/Citrix**: If your corporate Citrix / VDI environment blocks connection to public WebSocket relays (such as `wss://relay.damus.io` or `wss://nos.lol`), specify internal corporate Nostr relays or accessible WebSocket endpoints in your system settings.
+- **Token Pairing Mismatch**: The **Tunnel Pairing Token** encodes your configured relays and topic. If you change relay endpoints in the Web UI Dashboard, click **"Copy Tunnel Pairing Token"** again and paste the updated token into the browser session inside VDI/Citrix.
+- **Ephemeral Security**: Tunnel messages use ephemeral Nostr events (`kind: 20000`), processed strictly in memory by WebSocket relays without persistent disk storage.
+- **Large Payloads & Chunking**: Payloads are compressed with browser `gzip` and sliced into 32 KB chunk events. If a relay drops a chunk, `sap-bridge`'s 3-second inactivity monitor automatically issues a `nack` event to fetch missing chunks from the short 30-second in-memory cache.
+
+### 2. Resolving HTTPS Host & Port on SAP (SMICM & SICF)
+When executing **"Test Service"** in transaction `SICF`, the browser inside Citrix/VDI may fail to connect if SAP generates an unresolvable internal hostname or a default `HTTP` URL (e.g. `http://...:8000`).
+
+To resolve the correct HTTPS host and port:
+1. **Open Transaction `SMICM`** (ICM Monitor) in your SAP Logon session.
+2. Navigate to **Goto -> Services** (or press `Shift + F1`).
+3. Locate the row with **Protocol = HTTPS**. Note the **Service Name / Port** (e.g. `44300`, `443`, or `8443`) and verify that its status is **Active**.
+4. **Construct the Service URL**:
+   In your Citrix/VDI browser, adjust the service URL to use `https://` and the verified port from SMICM:
+   `https://<sap-host-or-ip>:<https-port>/sap/bc/zsapdevtunnel`
+5. **ICM Parameter Verification**: If HTTPS is inactive or missing in `SMICM`, check profile parameter `icm/server_port_<N>` in transaction `RZ11` or contact your SAP Basis Administrator to activate the HTTPS ICM service port.

@@ -7,7 +7,6 @@
 ## 0. Prerequisites
 
 - Node.js (https://nodejs.org)
-- git
 - AI IDE with MCP support
 - SAP system to connect to
 - Windows 10+ x64 / - linux/amd64 (expected to work on modern glibc-based distributions as Ubuntu 22.04+, Debian 12+, RHEL...)
@@ -94,7 +93,13 @@ Some tools (like `sap_read_screen`) cannot reuse an existing ADT endpoint and re
      - `zcl_sap_dev_object_hdlr.clas.abap` (Unified Abstract Object Handler Base Class)
      - `zcl_sap_dev_rpc.clas.abap` (and its `.locals_def`/`.locals_imp` includes)
      - `zcl_sap_dev_rpc_ext.clas.abap` (and its `.locals_def`/`.locals_imp` includes)
-   - Under **Deployment Settings**, specify the target package (defaults to `$TMP`). If using a transportable package, enter a valid Transport Request (Task) number.
+     - `zcl_sap_dev_dev_helper.clas.abap` (Development-Only Write Operation Helper Class)
+   - **Environment Packaging & Transport Rules:**
+     - **For Development (D) System:** Deploy all components. You can choose to deploy them to a local package (`$TMP`) or a transportable package.
+     - **For Quality (Q) & Production (P) Systems:** To comply with security audits and avoid ABAP Test Cockpit (ATC) check errors (which flag dynamic writing statements such as `INSERT TEXTPOOL`), split the components:
+       1. Transport only the safe, read-only classes (`ZCL_SAP_DEV_RPC`, `ZCL_SAP_DEV_RPC_EXT`, `ZCL_SAP_DEV_OBJECT_HDLR`, and `ZCL_SAP_DEV_TUNNEL`) along with the ICF Node to the Q and P systems.
+       2. Assign the development-only writing helper class `ZCL_SAP_DEV_DEV_HELPER` to a local package (like `$TMP`) strictly in the D-system. It should be excluded from any transport requests. This turns off writing capabilities when the proxy runs in Q and P environments.
+   - Under **Deployment Settings**, specify the target package. If deploying to a transportable package in D, enter a valid Transport Request (Task) number.
    - Click **Deploy & Activate Selected**. The assistant will automatically create, lock, upload, and activate the objects on the backend in the correct dependency order.
 2. **Create ICF Node:**
    - Open SAP GUI and run transaction `SICF`.
