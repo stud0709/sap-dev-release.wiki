@@ -80,6 +80,8 @@ ln -s "<reference_location_of_the_skill>\sap-dev" "<your_workspace>\.agents\skil
 ![Connection Tile](./images/connection.png)
 
 - You can toggle system visibility (to the agent) and writability on the fly.
+- You can group connections using the **Landscape** text attribute (e.g. `"Company 1"`). When creating or editing connections, the Web UI provides an autocomplete dropdown listing existing landscapes to prevent typos.
+- **Fail-Safe Restrictions**: Pushing changes and activating objects are strictly blocked on systems marked with a `"quality"`, `"production"`, or `"test"` role. If a Q, P, or Test system belongs to a landscape, the error message will automatically search the workspace vault and suggest using the corresponding `"development"` system in the same landscape.
 - Additional controls will be shown depending on the chosen connection type and whether the password should be injected at runtime.
 
 ## 4. Setting Up RPC Proxy (Optional)

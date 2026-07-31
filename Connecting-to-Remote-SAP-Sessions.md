@@ -69,3 +69,24 @@ To resolve the correct HTTPS host and port:
    In your Citrix/VDI browser, adjust the service URL to use `https://` and the verified port from SMICM:
    `https://<sap-host-or-ip>:<https-port>/sap/bc/zsapdevtunnel`
 5. **ICM Parameter Verification**: If HTTPS is inactive or missing in `SMICM`, check profile parameter `icm/server_port_<N>` in transaction `RZ11` or contact your SAP Basis Administrator to activate the HTTPS ICM service port.
+
+### 3. Resolving "400 Session not found" Errors (SSO & Cookie Collisions)
+When concurrently running multiple SAP systems (e.g., Development and Quality) via the `sap-bridge` Tunnel, ADT discovery or resource requests might fail with `400 Session not found` errors.
+
+#### Cause:
+Because the remote tunnel client page runs directly inside your browser context, it shares the browser's cookie jar. 
+- If you access both systems in the same browser profile (even in different windows or tabs), the browser will send session cookies (like `sap-contextid` or `SAP_SESSIONID`) for both systems.
+- If they share a parent domain (e.g. `.company.com`), or if they are routed through the same hostname, the browser sends the cookie of one system to the other.
+- The SAP ADT framework rejects these mismatching/stale cookies with `400 Session not found` instead of starting a new session.
+
+#### Solution:
+You must isolate the cookie jars for each active SAP tunnel connection:
+1. **Use Different Browsers (Easiest)**:
+   Run one connection in **Chrome** and the other in **Edge** or **Firefox**.
+2. **Use Different Browser Profiles (Best for SSO)**:
+   Create a separate browser profile in Chrome or Edge (e.g., *"SAP DTL"* and *"SAP QTL"*). Open each tunnel client in a separate profile window. Each profile has a completely isolated cookie store and allows SSO to work independently.
+3. **Use Container Tabs (Firefox Only)**:
+   Install the **Multi-Account Containers** extension in Firefox. Open each tunnel connection in a separate container tab.
+4. **Use Incognito Mode** in separate browser windows. 
+   This won't work if your SAP system is configured with single-sign-on and you don't have separate SAP login credentials.
+
