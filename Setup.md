@@ -123,3 +123,26 @@ To enable deep-linking to specific line numbers and subroutines directly from th
    - Enter your deployed program name (e.g. `Z_NAVIGATE_TO_LINE`) and selection screen `1000`.
    - Under **GUI Support**, check **SAP GUI for HTML** (WebGUI) and save.
 3. **Automatic Detection:** The Web UI dynamically checks if transaction `Z_SAP_DEV_NAV` is registered on the SAP backend. If available, the `screen-share` deep-linking buttons will automatically appear next to your ATC findings in the Actions column. No manual dashboard configuration is required.
+
+## Troubleshooting
+
+### "An attempt was made to access a socket in a way forbidden by its access permissions" (Windows)
+
+On Windows machines running Hyper-V or WSL2, the host networking driver (**WinNAT**) dynamically reserves TCP port ranges. If port `58454` falls inside one of these dynamically reserved exclusion ranges, the `sap-bridge` daemon will fail to bind to it and fall back to a random port.
+
+#### How to resolve this:
+Run the following commands in an **Administrator PowerShell** session:
+
+1. Stop the network translation service:
+   ```powershell
+   net stop winnat
+   ```
+2. Reserve port `58454` persistently so WinNAT does not dynamically allocate it in the future:
+   ```powershell
+   netsh int ipv4 add excludedportrange protocol=tcp startport=58454 numberofports=1
+   ```
+3. Restart the network translation service:
+   ```powershell
+   net start winnat
+   ```
+4. Restart the `sap-bridge` daemon. It will now successfully bind to port `58454`.
