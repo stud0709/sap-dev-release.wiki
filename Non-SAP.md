@@ -15,5 +15,6 @@
 | **`sap_manage_interpreter_configs`** | Manages command interpreter executable paths (e.g. mapping `.py` to `python`) for custom hooks and plugins in the SQLite database. |
 | **`sap_manage_object_type_config`** | Manages custom object type extension mappings, regex-based matching patterns, and URI resolution templates in the local SQLite database. |
 | **`sap_ping`** | Pings the configured SAP backend to verify connectivity and retrieve an active CSRF session token. |
+| **`sap_portal_login`** | Launches an interactive browser window to log in to me.sap.com and completes S-User authentication. |
 | **`sap_query_json`** | Extracts specific data from a JSON file using GJSON path syntax. Perfect for slicing out specific arrays or nodes after finding them with sap_explore_json. |
 | **`sap_register_file_extension`** | Registers a file extension in the local SQLite type registry as either text or binary. This is a self-learning tool used to teach the system about custom or unknown file types. |

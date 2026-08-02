@@ -26,6 +26,8 @@ Because the bridge relies on a browser to hook the native network layer inside C
 
 In your `sap-bridge` Web UI Dashboard:
 
+![Tunnel Connection](./images/tunnel_connection.png)
+
 1. Ensure the system is configured with `"auth_type": "Tunnel"`.
 2. In the `sap-bridge` Web UI Dashboard card for your system, click **"Copy Tunnel Pairing Token"**.
 3. This copies a lightweight Base64 pairing string containing the assigned workspace Nostr topic and relay servers.
@@ -34,18 +36,31 @@ In your `sap-bridge` Web UI Dashboard:
 
 ## 3. Connect via Remote Session (Citrix / VDI)
 
+![Tunnel UI](./images/tunnel_ui.png)
+
 1. Within your remote VDI / Citrix environment, open the web browser (Chrome, Edge, or Firefox).
 2. In SAP Transaction `SICF`, right-click your `zsapdevtunnel` service and select **"Test Service"** (or open the service URL `https://<sap-host>:<port>/sap/bc/zsapdevtunnel`).
 3. Paste the Base64 **Tunnel Pairing Token** into the token input box on the page.
 4. Click **"Connect Tunnel"**.
-5. The browser decodes the topic and relay servers, populates the fields, saves them to browser `localStorage`, and connects to the Nostr relays.
+5. The browser decodes the topic and relay servers, populates the fields, and connects to the Nostr relays.
 
 ---
 
-## 4. Automatic Session Persistence
+## 4. Bidirectional File Transfer
 
-- **Browser Storage**: The page saves your topic and relay settings in `localStorage`. If you refresh or re-open the browser tab in Citrix, it reconnects automatically.
-- **Keep Tab Open**: Keep the proxy browser tab open in the background while working with the AI IDE.
+You can securely transfer files between your local IDE workspace and the remote SAP session over the established Nostr Tunnel:
+
+### A. Transfer a file from Local IDE to Remote Machine:
+1. Open the local `sap-bridge` Web UI Dashboard.
+2. On the connection tile for your system, click the **Send File** button (cloud upload icon).
+3. Select the local file you wish to send. The icon will show transmission progress.
+4. The remote `ZCL_SAP_DEV_TUNNEL` browser page will receive the chunks and trigger an automatic browser download prompt to save the file on your remote machine.
+
+### B. Transfer a file from Remote Machine to Local Workspace:
+1. Open the `ZCL_SAP_DEV_TUNNEL` browser page in your remote session.
+2. In the **"Transfer File to Local IDE"** container, select a file and click **"Send File"**.
+3. The browser will stream the file in chunked events. Once the local daemon reassembles and decodes the file, it will write it into your local workspace folder under `./transferred_files/`.
+4. The remote UI status will update to green **"Upload complete!"** upon receiving acknowledgment from the local daemon.
 
 ---
 
