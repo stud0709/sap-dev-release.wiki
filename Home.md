@@ -16,6 +16,7 @@ And then there is the "SAP Factor." Much like *Isla de Muerta* from *Pirates of 
 
 - [[Code Editing]]
 - [[Explorative Tools]]
+- [[SAP GUI Automation|SAP-GUI-Automation]]
 - [[Processing ATC Findings|Processing-ATC-Findings]]
 - [[Diagnostics]]
 - [[Debugging]]

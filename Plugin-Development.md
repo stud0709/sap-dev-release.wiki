@@ -1,11 +1,5 @@
 # Plugin Development & Extensibility
 
-> [!IMPORTANT]
-> **Looking to integrate 3rd-party MCP servers, SAP Fiori tools, or external tool engines?**  
-> Do not build a workspace plugin for sidecar MCP servers. Refer to **[[Side-Loaded MCP Tools]]** instead! Workspace plugins described on this page are used exclusively for project-local execution scripts run via `sap_execute_plugin`.
-
----
-
 ## 1. System Integration: How it Works
 
 Unlike built-in MCP tools, plugins execute in their own isolated OS child processes. The `sap-bridge` daemon manages their execution life cycle and exposes secure loopback endpoints that the plugin script can use to call back into the active SAP connection.

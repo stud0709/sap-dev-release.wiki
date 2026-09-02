@@ -8,27 +8,25 @@ The `sap-dev` AI Skill supports dynamic, on-demand extensibility to customize ho
 
 ```mermaid
 graph TD
-    A["What do you want to build?"] --> B{"Is it a 3rd-party MCP server, Fiori tool, or external CLI tool engine?"}
-    B -- Yes --> C["🔌 Side-Loaded MCP Extension"]
-    B -- No --> D{"Do you want to intercept sap_fetch or sap_push for specific SAP object types?"}
-    D -- Yes --> E["🪝 Aspect Hook"]
-    D -- No --> F{"Do you want to run a workspace-local diagnostic script or batch RFC routine?"}
-    F -- Yes --> G["🧩 Workspace Plugin"]
+    A["What do you want to build?"] --> B{"Do you want to intercept sap_fetch or sap_push for specific SAP object types?"}
+    B -- Yes --> C["🪝 Aspect Hook"]
+    B -- No --> D{"Do you want to run custom, on-demand scripts or automations with secure SAP backend access?"}
+    D -- Yes --> E["🧩 Workspace Plugin"]
 ```
 
 ---
 
 ## 2. Extensibility Paradigms Comparison
 
-The daemon supports three execution models for extending functionality:
+The daemon supports two execution models for extending functionality:
 
-| Paradigm | Side-Loaded MCP Tools | On-Demand Plugins | Aspect Hooks |
-| :--- | :--- | :--- | :--- |
-| **Trigger** | Dynamically exposed as native MCP tools to AI IDEs | Explicit agent execution via `sap_execute_plugin` | Implicit intercept during `sap_fetch` or `sap_push` |
-| **Primary Purpose** | Integrate 3rd-party MCP tools, Fiori tools, & custom runtimes | Run custom diagnostics, automated tools, or batch RPCs | Customize how specific object types and aspects are fetched/pushed |
-| **Directory** | `<global-skill-dir>/<extension-name>/` | `.agents/skills/<plugin-id>/` | `hooks/<hook-id>/` |
-| **Inputs** | MCP JSON-RPC parameters | Stdin payload, environment variables | Stdin JSON containing workspace metadata and active credentials |
-| **Wiki Page** | [[Side-Loaded MCP Tools]] | [[Plugin Development]] | [[Hook Development]] |
+| Paradigm | On-Demand Plugins | Aspect Hooks |
+| :--- | :--- | :--- |
+| **Trigger** | Explicit agent execution via `sap_execute_plugin` | Implicit intercept during `sap_fetch` or `sap_push` |
+| **Primary Purpose** | Run custom, on-demand scripts or automations with secure SAP backend access | Customize how specific object types and aspects are fetched/pushed |
+| **Directory** | `.agents/skills/<plugin-id>/` | `hooks/<hook-id>/` |
+| **Inputs** | Stdin payload, environment variables | Stdin JSON containing workspace metadata and active credentials |
+| **Wiki Page** | [[Plugin Development]] | [[Hook Development]] |
 
 ---
 
@@ -50,7 +48,7 @@ interface ScriptEnvironment {
 ## 3. Guarded Loopback APIs
 
 To interact securely with the SAP backend and store session states, scripts make HTTP calls back to the daemon's loopback endpoints, using the active `SAP_BRIDGE_TOKEN` as a Bearer token:
-*   `POST /api/guarded/rpc`: Run registered MCP tools (e.g., `sap_execute_rfc`).
+*   `POST /api/guarded/rpc`: Run registered MCP tools (e.g., `sap_execute_ext_method`).
 *   `POST /api/guarded/request`: Execute raw HTTP/OData requests against the backend.
 *   `POST /api/guarded/sql`: Run OpenSQL queries via the ADT SQL Console.
 *   `GET /api/guarded/settings` / `POST /api/guarded/settings`: Retrieve or update workspace settings stored securely inside the encrypted credentials vault (`.sap_credentials.json`).
