@@ -1,4 +1,4 @@
-﻿# SAP GUI Automation
+# SAP GUI Automation
 
 The `sap-dev` AI skill includes a dedicated presentation-layer automation engine. It communicates directly with running **SAP GUI for Java** sessions on your workstation to enable autonomous navigation and screen inspection.
 
@@ -32,4 +32,4 @@ The `sap-dev` AI skill includes a dedicated presentation-layer automation engine
 
 ## Setup & Prerequisites
 
-For detailed setup instructions, Java runtime requirements (JDK/JRE 17+), and SAP GUI for Java preferences configuration, see the [[Setup#6-setting-up-sap-gui-for-java-automation-optional|Setup Guide]].
+For detailed setup instructions, Java runtime requirements (JDK/JRE 17+), and SAP GUI for Java preferences configuration, see the [Setup Guide](Setup#6-setting-up-sap-gui-for-java-automation-optional).
