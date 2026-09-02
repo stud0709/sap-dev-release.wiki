@@ -84,7 +84,7 @@ ln -s "<reference_location_of_the_skill>\sap-dev" "<your_workspace>\.agents\skil
 3. If this is your first time securely booting the Bridge, the Dashboard will check the prerequisites and automatically prompt you to establish your Master Password. This will generate `.sap_credentials.json` at the root of your workspace folder. The credentials, master password hash, and vault state are completely isolated per workspace context.
 4. Once your Web UI encryption is initialized, you can add SAP system connections.
 
-![](C:\Users\YuriyDzhenyeyev\git\sap-dev-release.wiki\images\connection.png)
+![Connection](./images/connection.png)
 
 - You can toggle system visibility (to the agent) and writability on the fly.
 - You can group connections using the **Landscape** text attribute (e.g. `"Company 1"`). When creating or editing connections, the Web UI provides an autocomplete dropdown listing existing landscapes to prevent typos.
@@ -150,7 +150,7 @@ To allow silent automation without modal confirmation dialogs:
 5. Uncheck **Notify when external script attempts to open a connection**.
 6. Click **Save**.
 
-![](C:\Users\YuriyDzhenyeyev\git\sap-dev-release.wiki\images\sapgui_scripting.png)
+![SAP GUI Scripting Preferences](./images/sapgui_scripting.png)
 
 ### 3. Usage Workflow
 

@@ -26,7 +26,7 @@ Because the bridge relies on a browser to hook the native network layer inside C
 
 In your `sap-bridge` Web UI Dashboard:
 
-![Tunnel Connection](C:\Users\YuriyDzhenyeyev\git\sap-dev-release.wiki\images\tunnel_connection.png)
+![Tunnel Connection](./images/tunnel_connection.png)
 
 1. Ensure the system is configured with `"auth_type": "Tunnel"`.
 2. In the `sap-bridge` Web UI Dashboard card for your system, click **"Copy Tunnel Pairing Token"**.

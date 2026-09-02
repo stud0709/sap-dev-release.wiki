@@ -10,11 +10,11 @@ The `sap-bridge` Web Dashboard provides a dedicated UI to review, approve, and r
 
 - You can lock workspace at any time - this locks both the UI and all agentic tools, until you log in again (the next tool call will fail with "Vault is locked" effectively locking the agent out of SAP or any other `sap-dev` MCP tool)
 
-![](C:\Users\YuriyDzhenyeyev\git\sap-dev-release.wiki\images\lock_workspace.png)
+![Lock Workspace](./images/lock_workspace.png)
 
 - You can enable 2FA for the dashboard (use e.g. Google Authenticator)
 
-![](C:\Users\YuriyDzhenyeyev\git\sap-dev-release.wiki\images\2fa.png)
+![2FA](./images/2fa.png)
 
 ## API Permissions (Pending Intercepts)
 

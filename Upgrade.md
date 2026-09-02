@@ -12,7 +12,7 @@ This section displays a checklist of all core ABAP reference files (such as glob
 
 A more general check is performed by the connection dashboard. It will show you a yellow badge if either `sap-bridge` or the back-end files need an update:
 
-![](C:\Users\YuriyDzhenyeyev\git\sap-dev-release.wiki\images\upgrade_banner.png)
+![Upgrade Banner](./images/upgrade_banner.png)
 
 ### Key Capabilities
 

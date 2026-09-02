@@ -8,21 +8,21 @@ This feature enables the agent to process ATC findings. Swarm mode is supported 
 - Display Header data from the transaction menu
 - Copy Run ID
 
-![SAP ATC Findings Header](./images/ATC%20findings%20SAP.png)
+![SAP ATC Findings Header](./images/atc_findings_sap.png)
 
 - In sap-dev dashboard, go to "ATC Runs", click "Import"
 - Select source system, enter Run ID to import
 
-![Import](./images/ATC%20import.png)
+![Import](./images/atc_import.png)
 
 - The findings will be imported and stored in the local database.
 
-![ATC Run after import](./images/ATC%20run%20after%20import.png)
+![ATC Run after import](./images/atc_run_after_import.png)
 
 - Instruct the agent to process findings of ATC run `<job_id>`.
 - You can track the progress using the "Findings" button
 
-![ATC Progress](./images/ATC%20overview.png)
+![ATC Progress](./images/atc_overview.png)
 
 ## Available MCP Tools
 
