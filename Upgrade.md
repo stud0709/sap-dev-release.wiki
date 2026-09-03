@@ -6,7 +6,7 @@ The **Upgrade** tab in the `sap-bridge` Web Dashboard is a central command hub f
 
 ## 1. ABAP Reference Files Upgrade
 
-This section displays a checklist of all core ABAP reference files (such as global translation interfaces, RPC proxy classes, and navigation utilities) required to support advanced agent operations.
+This section displays a checklist of all core ABAP reference files (such as unified object handlers, RPC proxy classes, and navigation utilities) required to support advanced agent operations.
 
 ![ABAP Reference](./images/upgrade_ABAP.png)
 

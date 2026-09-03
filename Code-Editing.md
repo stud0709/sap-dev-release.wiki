@@ -7,6 +7,7 @@ This set of tools enables the agent to effectively edit and syntax-check ABAP so
 - **Automated Shell Creation**:
     *   **Dictionary Objects (DDIC)**: Pushing XML structures for Dictionary objects (Data Elements `DTEL`, Domains `DOMA`, Tables/Structures `TABL`, Table Types `TTYP`) via `sap_push` (using aspect `'metadata'`) automatically creates their backend shells upon encountering a 404 (not found) error.
     *   **Textual Repository Objects**: Pushing plain-text source code via `sap_push` (using aspect `'source'`) requires the object shell to exist on the backend first. However, the agent can create this shell automatically by pushing the object's XML metadata definition using the `sap_push` tool (using aspect `'metadata'`).
+    *   **Classic Dynpros (Screen Painter)**: Dynpro screens (`PROG/P`) are represented and edited locally.
 - Every code push is recorded in the internal version control system. 
 
 ![Version Control](./images/version_control.png)

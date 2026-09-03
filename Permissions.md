@@ -31,12 +31,31 @@ Before the agent can push code or activate changes, it must request write access
 
 ![Object Permissions](./images/object_permissions.png)
 
-## Customizing Permissions (Pending Customizing)
+## SAP GUI Guard (Pending Customizing, Table Maintenance & Transactions)
 
-Before the agent can modify customizing tables, view clusters, or execute declarative GUI customizing sequences, it must request write permissions. These requests appear in the **Pending Customizing** queue.
+Before the agent can modify customizing views, edit tables via SM30/SM34, or execute general SAP transaction codes, it must request permissions. These requests appear in the **SAP GUI Guard** queue in the Web Dashboard.
 
-* **View & Table Level Whitelisting**: Approvals are granted per customizing table/view or view cluster.
-* **CTS Transport Binding**: When approving changes, users can bind them directly to an open CTS Transport Request.
+### Three-Tier Governance Scopes
+The SAP GUI Guard enforces granular, scope-specific governance across three distinct access tiers:
+
+* **`CUSTOMIZING`**: Mutating configuration changes requiring CTS Transport Requests (e.g. SPRO activities, customizing tables, view clusters).
+  * **Automatic Lock Detection & Pre-Binding**: When the agent attempts customizing, `sap-bridge` automatically detects any active unreleased CTS transport locks on the target object in SAP and pre-binds the assigned transport request in the Web UI approval queue.
+  * **CTS Transport Enforcement**: Approvals require an active, open CTS transport request.
+* **`TABLE_MAINT`**: Maintenance of non-customizing application or configuration tables and view clusters via SM30/SM34 without transport request assignment.
+  * Grants direct database maintenance permissions without prompting for or requiring a CTS transport request.
+* **`TRANSACTION`**: General SAP transaction code access (e.g., `RZ11`, `SE16`, `SU01`, `SPRO`).
+  * Protects against unauthorized dynpro transitions and arbitrary transaction calls while enabling the agent to work autonomously once approved.
+
+### Halt-in-Place & Safe Retreat Protocol
+* **Halt-in-Place**: If an unwhitelisted transaction is called directly or reached mid-flow via `CALL TRANSACTION`, the engine halts immediately in place on the active dynpro without sending `/n` or aborting the transaction stack. It returns a structured `UNAUTHORIZED_TRANSACTION` error so the agent can stay on screen while requesting user permission.
+* **Safe Retreat Actions**: On unwhitelisted screens, navigation actions that exit or back out (`VKey 3` Back, `VKey 12` Cancel, `VKey 15` Exit, and `/n` / `/N`) are always permitted through. This guarantees the agent can cleanly back out to a safe screen without triggering authorization blockers.
+* **`SESSION_MANAGER` Exemption**: The initial SAP Easy Access screen (`SESSION_MANAGER`) is auto-whitelisted on all systems.
+
+### CTS Transport Request Release Auto-Invalidation
+To prevent agents from modifying objects or tables under closed or released transports:
+* Whenever an agent runs into an object or customizing permission check, `sap-bridge` queries SAP table `E070` to verify the active status of the assigned transport request or task.
+* If the transport request or task has been released (`TRSTATUS = 'R'` or `'O'`) or if its parent request is released, the permission is **immediately invalidated**—purging both the temporary approval and any permanent whitelist rules bound to that transport.
+* The tool call immediately fails-fast, alerting the agent that the assigned transport request was released in SAP CTS and automatically re-enqueuing the request into the Web UI so the user can re-approve it with an active, modifiable transport.
 
 ## Execution Guard (Pending Method & Test Approvals)
 
@@ -50,7 +69,8 @@ Before the agent can execute ABAP extension methods (`sap_execute_ext_method`) o
 To manage multi-system landscapes securely:
 
 * **System-Specific Partitioning**: The dashboard isolates access permissions by SAP System Client ID.
-* **System Filter Tab**: Users can filter active and pending permission tabs by specific SAP system IDs to easily audit permissions for different environments (e.g., development vs. QA).
+* **System Filter Tab**: Users can filter active and permanent permission tabs by specific SAP system IDs to easily audit permissions for different environments (e.g., development vs. QA).
+* **Scope Filter & Badges**: The SAP GUI Guard view provides interactive scope filtering (`All Scopes`, `Customizing`, `Table Maint`, `Transactions`) with color-coded badges for rapid visual triage.
 * **SameSite Session Security**: All dashboard administrative session cookies enforce `SameSite: Lax` rules to protect user authentication states.
 
 ## Available MCP Tools
@@ -59,4 +79,5 @@ To manage multi-system landscapes securely:
 |:----------------------------------------- |:-------------------------------------------------------------------------------------------------------------------------------------- |
 | **`sap_request_api_permissions`**         | Bulk-requests permissions for multiple raw SAP REST endpoints by injecting them into the user's Pending Intercepts queue for approval. |
 | **`sap_request_object_permissions`**      | Bulk-requests permissions for multiple SAP objects by injecting them into the user's Pending Push & Activate queue for approval.       |
-| **`sap_request_customizing_permissions`** | Bulk-requests permissions for customizing tables or views by injecting them into the user's Pending Customizing queue for approval.    |
+| **`sap_request_gui_permissions`**         | Bulk-requests permissions across SAP GUI Guard scopes (`TRANSACTION`, `TABLE_MAINT`, `CUSTOMIZING`) by injecting them into the user's SAP GUI Guard queue for approval. |
+| **`sap_request_customizing_permissions`** | Bulk-requests permissions for customizing tables or views by injecting them into the user's Pending Customizing queue for approval (convenience wrapper for `CUSTOMIZING` scope). |
