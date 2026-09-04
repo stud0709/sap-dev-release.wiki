@@ -14,7 +14,7 @@ Because the bridge relies on a browser to hook the native network layer inside C
 
 1. Connect to the target SAP system via SAP Logon or ADT inside your secure remote session (e.g. Citrix).
 2. Create or navigate to the exact ABAP proxy class provided with your agent: `ZCL_SAP_DEV_TUNNEL` in your `$tmp` package.
-3. Paste the provided class code (from `.agents/skills/sap-dev/references/abap/zcl_sap_dev_tunnel.clas.abap`) into the source code window and activate it.
+3. In the `sap-bridge` Web UI Dashboard, click **Add System** (or edit an existing one), set Connection Auth Type to **"Tunnel"**, and click the **"Copy ABAP"** button. This copies the full `ZCL_SAP_DEV_TUNNEL` class source code directly to your clipboard. Paste it into the source code window and activate it.
 4. Open SAP Transaction `SICF`.
 5. Navigate to `default_host` -> `sap` -> `bc` and create a New Sub-Element named `zsapdevtunnel`.
 6. Open the newly created node, navigate to the **Handler List** tab, and enter `ZCL_SAP_DEV_TUNNEL` as the handler.
@@ -63,6 +63,23 @@ You can securely transfer files between your local IDE workspace and the remote 
 2. In the **"Transfer File to Local IDE"** container, select a file and click **"Send File"**.
 3. The browser will stream the file in chunked events. Once the local daemon reassembles and decodes the file, it will write it into your local workspace folder under `./transferred_files/`.
 4. The remote UI status will update to green **"Upload complete!"** upon receiving acknowledgment from the local daemon.
+
+---
+
+## 5. Automating Remote SAP GUI for Java (VDI / Citrix)
+
+If you are running **SAP GUI for Java** inside your remote desktop session (such as Citrix, Windows Virtual Desktop / Azure Virtual Desktop on Windows, or remote Mac), you can automate Dynpro screens, inspect element hierarchies, execute transactions, and perform declarative table maintenance (`SM30`/`SM34`) seamlessly across the tunnel.
+
+The `ZCL_SAP_DEV_TUNNEL` browser page provides three dedicated helper buttons located directly beneath the Live Activity Log to deploy and start the embedded agent:
+
+- **`Command to start agent`**: Copies the ready-to-run startup command `java -jar sap-agent-bridge.jar <token>` with your active pairing token pre-filled.
+- **`BASE64 -> Agent`**: For locked-down Windows VDI environments where browser downloads are restricted by policy, this copies a self-contained PowerShell script to your clipboard that reconstructs `sap-agent-bridge.jar` directly from in-memory Base64 without requiring external internet or file transfer access.
+- **`Download SAP GUI Agent`**: If browser downloads are permitted, streams the JAR binary across the active tunnel and initiates a standard browser download.
+
+Once `sap-agent-bridge.jar` is on your remote machine, launch SAP GUI for Java, log into your target SAP system, and start the agent (`java -jar sap-agent-bridge.jar`) in **PowerShell** (Windows) or **Terminal** (macOS). The agent automatically injects into the running SAP GUI process and hosts a local Web Manager dashboard at `http://127.0.0.1:58457/` where you can paste pairing tokens, manage system connections, and view live activity logs.
+
+For complete setup instructions, architecture diagrams, and multi-client isolation guarantees, see the dedicated guide:  
+👉 **[[Running SAP GUI for Java in VDI|Running-SAP-GUI-for-Java-in-VDI]]**
 
 ---
 

@@ -103,12 +103,14 @@ Some tools (like `sap_execute_ext_method`) cannot reuse an existing ADT endpoint
      - `zcl_sap_dev_rpc.clas.abap` (and its `.locals_def`/`.locals_imp` includes)
      - `zcl_sap_dev_rpc_ext.clas.abap` (and its `.locals_def`/`.locals_imp` includes)
      - `zcl_sap_dev_dev_helper.clas.abap` (Development-Only Write Operation Helper Class)
-   - **Environment Packaging & Transport Rules:**
-     - **For Development (D) System:** Deploy all components. You can choose to deploy them to a local package (`$TMP`) or a transportable package.
-     - **For Quality (Q) & Production (P) Systems:** To comply with security audits and avoid ABAP Test Cockpit (ATC) check errors, split the components:
-       1. Assign the development-only writing helper class `ZCL_SAP_DEV_DEV_HELPER` to a local package (like `$TMP`) strictly in the D-system. It should be excluded from any transport requests. This turns off writing capabilities when the proxy runs in Q and P environments.
-       2. Assign all other classes to a package and transport request, so you can transport it across the systems.
-   - Click **Deploy & Activate Selected**. The assistant will automatically create, lock, upload, and activate the objects on the backend in the correct dependency order.
+    - **Environment Packaging & Transport Rules:**
+      - **For Development (D) System:** Deploy all components. You can choose to deploy them to a local package (`$TMP`) or a transportable package.
+      - **For Quality (Q) & Production (P) Systems:** To comply with security audits and prevent unauthorized modifications:
+        1. Assign the development-only writing helper class `ZCL_SAP_DEV_DEV_HELPER` to a local package (`$TMP`) strictly in the D-system. It must be excluded from any transport requests. This permanently disables writing capabilities when the proxy runs in Q and P environments.
+        2. Keep the sandbox shell `Z_AGENT_SANDBOX` strictly in `$TMP` on the D-system.
+        3. Assign all other classes to a transportable package and transport request, so you can transport them across systems.
+      - *See the complete [[ABAP Reference Objects & Landscape Strategy|Upgrade#2-managed-abap-reference-objects--landscape-strategy]] guide for the detailed inventory and transport matrix.*
+    - Click **Deploy & Activate Selected**. The assistant will automatically create, lock, upload, and activate the objects on the backend in the correct dependency order.
 2. **Create ICF Node:**
    - Open SAP GUI and run transaction `SICF`.
    - Navigate to `/default_host/sap/bc`.
@@ -123,7 +125,7 @@ Some tools (like `sap_execute_ext_method`) cannot reuse an existing ADT endpoint
 
 To enable deep-linking to specific line numbers and subroutines directly from the ATC Findings table in the Web UI to the SAP WebGUI, you must deploy a custom helper program and transaction code:
 
-1. **Deploy Navigation Program:** In the Web Dashboard's **Upgrade** tab, check the box for `z_navigate_to_line.prog.abap`, configure target package details, and click **Deploy & Activate Selected** (or manually upload the code from `references/abap/z_navigate_to_line.prog.abap` in your IDE).
+1. **Deploy Navigation Program:** In the Web Dashboard's **Upgrade** tab, check the box for `z_navigate_to_line.prog.abap`, configure target package details, and click **Deploy & Activate Selected** to deploy it directly from the embedded `sap-bridge` reference payload.
 2. **Create Transaction Code:** Create a transaction code named exactly `Z_SAP_DEV_NAV` in `SE93`. 
    - Choose **Program and selection screen (report transaction)**.
    - Enter your deployed program name (e.g. `Z_NAVIGATE_TO_LINE`) and selection screen `1000`.

@@ -16,16 +16,16 @@ A more general check is performed by the connection dashboard. It will show you 
 
 ### Key Capabilities
 
-* **Live Version Resolution**: The Assistant compares local files in the workspace repository with active versions on the target SAP backend, marking each file as:
-  * `Active` (Green): Backend matches the local repository version exactly.
-  * `Diff` (Yellow): Backend version differs from the local repository.
+* **Live Version Resolution**: The Assistant compares embedded reference components directly from the `sap-bridge` binary with active versions on the target SAP backend, marking each file as:
+  * `Active` (Green): Backend matches the embedded reference version exactly.
+  * `Diff` (Yellow): Backend version differs from the embedded reference baseline.
   * `Not Installed` (Grey): The object does not yet exist on the SAP system.
 * **Side-by-Side Diff Editor**:
   * For any file showing a `Diff` status, click the **Compare** icon (`git-compare`) to open a side-by-side code comparison.
   * Powered by the **Monaco Diff Editor**, it features full ABAP syntax highlighting and synchronized scrolling to easily spot codebase deltas before deploying.
 * **Automatic Version Tracking & Safety Backups**:
   * The Upgrade Assistant is integrated directly with the bridge's local versioning timeline.
-  * **Automatic Backup (`FETCH`)**: Before overwriting any file on the backend, the Assistant fetches the current live backend code and saves it as a `"FETCH"` version in the SQLite history log if it differs from the workspace.
+  * **Automatic Backup (`FETCH`)**: Before overwriting any file on the backend, the Assistant fetches the current live backend code and saves it as a `"FETCH"` version in the SQLite history log if it differs from the reference baseline.
   * **Update Record (`PUSH`)**: Immediately after successfully deploying the new code, the Assistant records a `"PUSH"` version in the log.
   * This guarantees that your backend edits are never lost and can be compared or restored at any time.
 * **Customizable Extension Safety Warnings & Overwrite Protection**:
@@ -46,7 +46,27 @@ A more general check is performed by the connection dashboard. It will show you 
 
 ---
 
-## 2. SQLite Database Status & Migration
+## 2. Managed ABAP Reference Objects & Landscape Strategy
+
+The Upgrade Assistant synchronizes the following reference components embedded directly inside the `sap-bridge` binary:
+
+| Object | Type | Component Files | Role & Operational Purpose | Landscape Strategy |
+| :--- | :---: | :--- | :--- | :--- |
+| **`ZCL_SAP_DEV_RPC`** | `CLAS` | `zcl_sap_dev_rpc.clas.abap`<br>`*.locals_def.abap`<br>`*.locals_imp.abap` | **Core Agent RPC Gateway**: Implements `IF_HTTP_EXTENSION` to serve the ICF endpoint (`/sap/bc/zsapdevrpc`). Dispatches non-ADT commands such as dynamic SQL queries (`sap_execute_sql`), schema lookups, and extension methods. | **Transportable (DEV $\rightarrow$ Q $\rightarrow$ P)**<br>Deploy to a transportable package if read-only queries, diagnostics, or test executions are required across landscapes. |
+| **`ZCL_SAP_DEV_RPC_EXT`** | `CLAS` | `zcl_sap_dev_rpc_ext.clas.abap`<br>`*.locals_def.abap`<br>`*.locals_imp.abap` | **Custom RPC Extension Class**: Subclasses `ZCL_SAP_DEV_RPC` and serves as the actual handler class configured on the SICF node. Hosts custom RPC extension methods (`sap_execute_ext_method`). | **Transportable (DEV $\rightarrow$ Q $\rightarrow$ P)**<br>Follows `ZCL_SAP_DEV_RPC`. Protected in the Upgrade Assistant against accidental bulk overwrites. |
+| **`ZCL_SAP_DEV_OBJECT_HDLR`** | `CLAS` | `zcl_sap_dev_object_hdlr.clas.abap` | **Unified Object Handler Base**: Abstract base class defining polymorphic operations (`fetch_aspect`, `push_aspect`, `fetch_metadata`) used by the RPC gateway to interact with repository objects. | **Transportable (DEV $\rightarrow$ Q $\rightarrow$ P)**<br>Required dependency of `ZCL_SAP_DEV_RPC`. |
+| **`ZCL_SAP_DEV_DEV_HELPER`** | `CLAS` | `zcl_sap_dev_dev_helper.clas.abap`<br>`*.locals_def.abap`<br>`*.locals_imp.abap` | **Development Write Helper**: Dispatches all mutating backend operations (source/metadata push, transaction code creation, text pool translations, dynpro screens, CUA statuses). | ⛔ **STRICTLY DEV-ONLY (`$TMP`)**<br>**NEVER transport to Q or P.** Keeping this class in `$TMP` strictly on DEV ensures that mutating/writing capabilities are structurally impossible in test and production environments. |
+| **`ZCL_SAP_DEV_TUNNEL`** | `CLAS` | `zcl_sap_dev_tunnel.clas.abap` | **Nostr Relay Tunnel Gateway**: HTTP extension class serving an embedded single-page application for Nostr WebSocket tunneling when operating behind strict corporate firewalls. | **Transportable (DEV $\rightarrow$ Q $\rightarrow$ P)**<br>Can be assigned to a transportable package if tunnel access is required in staging environments, or kept in `$TMP`. |
+| **`Z_NAVIGATE_TO_LINE`** | `PROG` | `z_navigate_to_line.prog.abap` | **WebGUI Deep-Link Helper**: Executable report bound to transaction `Z_SAP_DEV_NAV`. Enables deep-linking from the Web UI directly into SAP WebGUI at a specific source line. | **Transportable (DEV $\rightarrow$ Q $\rightarrow$ P)**<br>Can be transported if WebGUI deep-linking is used across test systems, or kept in `$TMP`. |
+| **`Z_AGENT_SANDBOX`** | `PROG` | `z_agent_sandbox.prog.abap` | **Syntax Simulation Shell**: Empty executable program shell (`REPORT z_agent_sandbox.`) used by `sap_simulate_snippet` as an in-memory ADT compiler checkrun container. | ⛔ **STRICTLY DEV-ONLY (`$TMP`)**<br>**NEVER transport to Q or P.** This is a pure development scratchpad container that contains no operational logic and is never executed. Deploy to `$TMP` on DEV via the Upgrade tab. |
+
+> [!IMPORTANT]
+> **Landscape Transport Rule**:
+> The only objects that must **never** be transported to Quality (Q) or Production (P) are **`Z_AGENT_SANDBOX`** and **`ZCL_SAP_DEV_DEV_HELPER`**. Both must always reside in package `$TMP` on the development system. All other objects can be assigned to a transportable package and moved across the transport landscape as needed.
+
+---
+
+## 3. SQLite Database Status & Migration
 
 At the bottom of the page, the **SQLite Database Status** card shows the health and state of your local workspace database.
 

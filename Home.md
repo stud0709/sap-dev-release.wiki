@@ -17,6 +17,8 @@ And then there is the "SAP Factor." Much like *Isla de Muerta* from *Pirates of 
 - [[Code Editing]]
 - [[Explorative Tools]]
 - [[SAP GUI Automation|SAP-GUI-Automation]]
+  - [[Running SAP GUI for Java in VDI|Running-SAP-GUI-for-Java-in-VDI]]
+- [[Connecting to Remote SAP Sessions (Tunnel)|Connecting-to-Remote-SAP-Sessions]]
 - [[Processing ATC Findings|Processing-ATC-Findings]]
 - [[Diagnostics]]
 - [[Debugging]]
