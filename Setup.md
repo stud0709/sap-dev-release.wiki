@@ -107,8 +107,7 @@ Some tools (like `sap_execute_ext_method`) cannot reuse an existing ADT endpoint
       - **For Development (D) System:** Deploy all components. You can choose to deploy them to a local package (`$TMP`) or a transportable package.
       - **For Quality (Q) & Production (P) Systems:** To comply with security audits and prevent unauthorized modifications:
         1. Assign the development-only writing helper class `ZCL_SAP_DEV_DEV_HELPER` to a local package (`$TMP`) strictly in the D-system. It must be excluded from any transport requests. This permanently disables writing capabilities when the proxy runs in Q and P environments.
-        2. Keep the sandbox shell `Z_AGENT_SANDBOX` strictly in `$TMP` on the D-system.
-        3. Assign all other classes to a transportable package and transport request, so you can transport them across systems.
+        2. Assign all other classes to a transportable package and transport request, so you can transport them across systems.
       - *See the complete [[ABAP Reference Objects & Landscape Strategy|Upgrade#2-managed-abap-reference-objects--landscape-strategy]] guide for the detailed inventory and transport matrix.*
     - Click **Deploy & Activate Selected**. The assistant will automatically create, lock, upload, and activate the objects on the backend in the correct dependency order.
 2. **Create ICF Node:**
