@@ -16,14 +16,14 @@ The `sap-dev` AI skill includes a dedicated presentation-layer automation engine
 
 | Tool Name | Description |
 |:--- |:--- |
+| **`sap_gui_status`** | Checks the status of the SAP GUI for Java reflection bridge and lists all active sessions, systems, clients, and windows currently open (locally or via remote Nostr tunnel). Requires SAP GUI for Java with `sap-agent-bridge.jar` attached. |
 | **`sap_gui_inspect`** | Inspects and extracts the visual element hierarchy (fields, buttons, labels, tables, modal dialogs) of a specific SAP GUI window with optional screenshot capture. |
-| **`sap_gui_action`** | Executes atomic actions on a specific SAP GUI window: sets input fields, clicks buttons, selects tabs, and sends virtual keys (VKeys). |
-| **`sap_gui_eval`** | Evaluates raw JavaScript directly inside the active SAP GUI session. Bypasses GUI error dialogs and returns exact JSON errors. |
+| **`sap_gui_action`** | Executes atomic actions on a specific SAP GUI window: sets input fields, clicks buttons, selects tabs, navigates EnjoySAP trees, and sends virtual keys (VKeys). |
 | **`sap_gui_read_table`** | Reads and extracts structured table rows and column headers from an active SAP GUI Table Control or ALV Grid with automated pagination. |
-| **`sap_gui_maintain_table`** | Automates SAP table and view maintenance (SM30) via the attached SAP GUI for Java session. Handles batch changesets, row positioning, row selection, insert, update, delete, multi-language translations, and CTS transport confirmations declaratively. |
-| **`sap_gui_maintain_cluster`** | Automates SAP View Cluster maintenance (SM34) via the attached SAP GUI for Java session. Handles cluster node navigation, parent-child row selection, insert, update, delete, and CTS transport confirmations declaratively. |
 | **`sap_gui_execute_sequence`** | Executes a multi-step macro sequence in SAP GUI with parameter substitution, dynamic table-row queries, assertions, and milestone checkpoints. |
 | **`sap_gui_manage_sequence`** | Manages named, parameterized SAP GUI automation macro sequences in SQLite (`save`, `read`, `list`, `delete`). |
+| **`sap_gui_eval`** | Evaluates raw JavaScript directly inside the active SAP GUI session. Bypasses GUI error dialogs and returns exact JSON errors. |
+| **`sap_maintain_customizing`** | Programmatically maintains customizing tables, views, or view clusters via standard SAP maintenance dialogs (SM30/SM34) supporting INSERT, UPDATE, TRANSLATE, and DELETE with automatic PK validation and CTS binding. |
 | **`sap_request_gui_permissions`** | Bulk-requests permissions across SAP GUI Guard scopes (`TRANSACTION`, `TABLE_MAINT`, `CUSTOMIZING`) by injecting them into the user's SAP GUI Guard queue for approval. |
 
 ---
@@ -34,3 +34,6 @@ For detailed setup instructions, Java runtime requirements (JDK/JRE 17+), and SA
 
 For automating SAP GUI for Java running inside remote desktops, Citrix, or Windows Virtual Desktop (AVD), see the dedicated guide:  
 👉 **[[Running SAP GUI for Java in VDI|Running-SAP-GUI-for-Java-in-VDI]]**
+
+For step-by-step instructions on debugging interactive SAP GUI sessions (Windows and Java) using MCP breakpoints, see:  
+👉 **[[Debugging Tools & Workflows|Debugging#track-c-agent-assisted-sap-gui-debugging-windows--java-gui]]**

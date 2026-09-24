@@ -53,7 +53,7 @@ When active, raw JSONL telemetry streams continuously to `<workspace>/tmp/sap-br
 - **`[ADT]`**: Direct REST roundtrips, response statuses, CSRF tokens, session IDs, sanitized request/response headers, and payloads (full 64 KB on error, 4 KB preview on success).
 - **`[MCP]`**: Tool call inputs (`params`), execution duration, and structured outputs (`response`).
 - **`[TUNNEL]`**: Nostr WebSocket relay connections, Zero-Trust handshakes, and packet chunk reassembly.
-- **`[AST]` / `[AST-SIDECAR]`**: TypeScript/Node sidecar processes, AST transformations, and syntax linting events.
+- **`[PORTAL-SIDECAR]`**: TypeScript/Node Playwright sidecar processes, S-User SSO authentication, and portal scraping events.
 - **`[STDLOG]`**: Intercepted standard library Go daemon logs.
 - **`[WEB]`**: SSE transport lifecycle and dashboard loopback requests.
 

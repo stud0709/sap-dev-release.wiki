@@ -1,9 +1,17 @@
-# Dynamic ABAP Version Resolution
+# Native ABAP Syntax Validation & Parameter Checking
 
-In the `sap-dev` AI agent ecosystem, we utilize [abaplint](https://github.com/abaplint/abaplint) to provide robust, offline ABAP structural syntax mapping (AST) to assist our automation agents in code refactoring. 
+In the `sap-dev` AI agent ecosystem, ABAP syntax checking and code quality governance rely directly on the authoritative SAP backend compiler and static analysis tools rather than fragile offline linters.
 
-## The Global abaplint.json Template
-A minimal `abaplint.json` is generated automatically the first time any workspace-context tool is executed. You can adjust it to your needs or ask your agent to do so. This physical configuration acts purely as a static baseline template ensuring standard exclusions and generic validation metrics are met.
+## Authoritative ADT Compiler & ATC
 
-## Dynamic ABAP version injection
-When an AST action triggers via the `sap-dev` MCP server (e.g., executing a syntax check), the proxy dynamically queries the underlying SAP system for its ABAP version. The proxy daemon then reads the local static `abaplint.json` template, parses it in memory, dynamically injects e.g. `"version": "v758"` into the `global` object, and pipes this fully hydrated string into the AST engine.
+When executing syntax checks (`sap_check_syntax`), the proxy daemon communicates directly with the live SAP kernel compiler via the ADT REST API (`/sap/bc/adt/syntaxcheck`). This guarantees:
+- **100% Syntax Accuracy**: Zero false positives or false negatives on modern ABAP constructs (7.5x expressions, CDS views, AMDP, RAP statements, or cloud-ready syntax).
+- **Live DDIC Context**: Full access to all backend Dictionary objects, structures, tables, and includes without needing local stubs or dependency synchronization.
+- **ATC Governance**: Comprehensive quality, performance, and security checks powered natively by the SAP ABAP Test Cockpit (`sap_fetch_atc_queue`, `sap_atc_quick_fix`).
+
+## Pure Go Deep Parameter Validation
+
+In addition to the ADT kernel check, `sap-bridge` executes native static parameter validation on `CALL FUNCTION` statements (`adt.RunDeepParameterCheck`):
+- Parsed completely in pure Go (`sap-bridge/ast/functions.go`) with microsecond performance and zero external dependencies.
+- Dynamically verifies formal parameters, directions (`EXPORTING`, `IMPORTING`, `CHANGING`, `TABLES`), mandatory fields, and types against SAP DDIC catalog tables (`FUPARAREF`, `TFDIR`, `DD03L`, `DD40L`).
+- No local `abaplint.json` files or Node.js linter processes required in the project workspace.

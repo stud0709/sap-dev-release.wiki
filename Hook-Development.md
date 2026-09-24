@@ -90,7 +90,7 @@ The bridge daemon invokes hooks at specific lifecycle intervals during fetch and
 | `pre_fetch` | Before daemon fetches raw object from SAP | Perform pre-fetch tasks (e.g. status checks, environment preparation). |
 | `post_fetch` | After daemon successfully fetches raw object | Modify, format, or process fetched data before storing it. |
 | `check_permission` | Before write operations start | Execute custom backend security or authorization rules. |
-| `pre_push` | Before data is sent to the SAP backend | Validate, lint, or run static checks (e.g., abaplint). |
+| `pre_push` | Before data is sent to the SAP backend | Validate, lint, or run static checks (e.g., custom linter or ATC). |
 | `custom_transport` | During transport request selection | Resolve or generate transport request numbers dynamically. |
 | `resolve-object` | Inside Object Guard evaluation | Rewrite/map custom sub-objects to their parent container objects. |
 
