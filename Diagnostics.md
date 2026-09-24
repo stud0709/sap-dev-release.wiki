@@ -128,8 +128,3 @@ The agent can attach relevant diagnostic files (such as SAT call hierarchies, ST
 * Attachments are sanitized automatically.
 * Formatted in collapsible `<details><summary>📄 filename (size)</summary> ... </details>` blocks with syntax highlighting.
 * If the payload fits in GitHub's 65 KB issue body limit, it is embedded directly; otherwise, attachments are cleanly posted as follow-up issue comments.
-
-### 🔑 Token Lifecycle & Build-Time Expiration Tracking
-* **Embedded Fine-Grained PAT**: The reporting token is stored locally in `.github_report_token` (gitignored) and baked into the binary at compile time via `build.ps1` using `-ldflags`. The token has strictly bounded `Issues: Read & Write` permissions on `stud0709/sap-dev-release`.
-* **Automatic Expiration Discovery**: During compilation, `build.ps1` pings GitHub and inspects the native `GitHub-Authentication-Token-Expiration` response header. If the token is within **14 days of expiration**, `build.ps1` prints a prominent warning prompting you to refresh the token before distributing binaries.
-* **Agent Expiration Awareness**: `sap_file_report` returns `token_days_left`. If the token expires or is rejected, the tool fails gracefully (`status: TOKEN_EXPIRED`), prompting the agent to present the report to the user for manual filing.
