@@ -10,7 +10,7 @@ Hooks are project-local scripts (Python, Node.js, PowerShell, etc.) residing und
 
 ## 1. System Integration: How it Works
 
-Unlike plugins which are called explicitly by the agent, hooks are **implicitly intercepted** by the `sap-bridge` daemon when standard tool handlers (`sap_fetch` or `sap_push`) are invoked for matching object types and aspects.
+Hooks are **implicitly intercepted** by the `sap-bridge` daemon when standard tool handlers (`sap_fetch` or `sap_push`) are invoked for matching object types and aspects.
 
 ### Directory Structure
 Hooks live by default under the `hooks/` directory at the root of your active workspace. 

@@ -30,7 +30,6 @@ And then there is the "SAP Factor." Much like *Isla de Muerta* from *Pirates of 
 ## Extensibility & Customization
 
 - [[Extensibility]]
-  - [[Plugin Development|Plugin-Development]]
   - [[Hook Development|Hook-Development]]
 
 ## A typical `sap-dev` workflow
