@@ -39,7 +39,7 @@ In your `sap-bridge` Web UI Dashboard:
 ![Tunnel UI](./images/tunnel_ui.png)
 
 1. Within your remote VDI / Citrix environment, open the web browser (Chrome, Edge, or Firefox).
-2. In SAP Transaction `SICF`, right-click your `zsapdevtunnel` service and select **"Test Service"** (or open the service URL `https://<sap-host>:<port>/sap/bc/zsapdevtunnel`).
+2. In SAP Transaction `SICF`, right-click your `zsapdevtunnel` service and select **"Test Service"** (or open the service URL `https://<sap-host>:<port>/sap/bc/zsapdevtunnel`). If the browser unexpectedly prompts for a username/password in a Windows Kerberos SSO environment, see [Windows Kerberos SSO Login Prompts](#6-windows-kerberos-sso-login-prompts-http-401) below.
 3. Paste the Base64 **Tunnel Pairing Token** into the token input box on the page.
 4. Click **"Connect Tunnel"**.
 5. The browser decodes the topic and relay servers, imports the 256-bit PSK into Web Crypto API, activates **AES-256-GCM End-to-End Encryption (E2EE)**, and connects to the Nostr relays. All in-flight requests, responses, chunks, and pings are encrypted at the application layer with hardware acceleration.
@@ -191,3 +191,28 @@ Modern web browsers (Google Chrome, Microsoft Edge, Firefox, Safari) enforce agg
 
 3. **Auto-Recovery on Tab Focus**:
    If the browser has frozen the tab or dropped relay connections while you were away, simply clicking into or focusing the `ZCL_SAP_DEV_TUNNEL` browser tab will instantly wake the JavaScript runtime, reconnect any dropped relay WebSockets, and send an immediate catch-up heartbeat ping to restore the connection.
+
+### 6. Windows Kerberos SSO Login Prompts (HTTP 401)
+
+If the SAP HTTPS service unexpectedly displays a browser username/password prompt instead of logging you in automatically, authentication has not completed. This can occur before the tunnel page loads, even when another SAP system works in the same browser.
+
+For environments using **Windows Kerberos/SPNEGO SSO**, explicitly requesting the SAP HTTP service ticket is an optional diagnostic step and possible temporary workaround:
+
+1. Open **PowerShell on the machine where the browser runs**, inside the same Windows user session. For a browser inside Citrix/VDI, run the command inside that remote session.
+2. Replace `sapqa.example.com` below with the fully qualified SAP hostname from the HTTPS service URL, then run:
+
+   ```powershell
+   & "$env:WINDIR\System32\klist.exe" get HTTP/sapqa.example.com
+   ```
+
+   The standard service principal name (SPN) is `HTTP/<sap-host-fqdn>`, including for HTTPS. DNS aliases and browser policies can change the SPN used by the browser; ask your SAP Basis/AD administrator to verify the actual SPN if this test does not match browser behavior.
+
+3. If Windows reports that the ticket was retrieved successfully, retry the same HTTPS service URL. Once the tunnel page loads, continue with the pairing token and **Connect Tunnel** steps.
+
+**Why this can help:** Unlike plain `klist`, which lists cached tickets, `klist get` requests a service ticket for the current Windows logon session. The browser may then use the cached ticket for SSO. Use the explicit Windows executable path because Java also provides a `klist` command with different options and does not support this `get` syntax.
+
+**Interpretation:** A successful ticket request confirms that Windows can obtain a ticket for that SPN; it does not prove that the browser sends it or that SAP accepts and maps it to a user in the target client. If login succeeds afterward, treat this as a possible workaround rather than a confirmed root-cause fix. The command does not change SAP or Active Directory configuration and is not a required tunnel setup step.
+
+**If the problem recurs:** Capture the failed browser authentication exchange and start a short SAP SPNEGO trace **before** rerunning `klist get`. In the target SAP system, use transaction `SPNEGO` -> **Goto -> SPNego Tracing**, or ask SAP Basis to collect the trace. Stop the trace after reproducing the issue. A trace started only after login succeeds cannot explain the earlier failure.
+
+References: [Microsoft Windows klist documentation](https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/klist), [Chromium HTTP authentication and SPN generation](https://new.chromium.org/developers/design-documents/http-authentication/), [SAP SPNEGO tracing instructions](https://help.sap.com/docs/SAP_SINGLE_SIGN-ON/df185fd53bb645b1bd99284ee4e4a750/70256d228ebc44dc8ccb65e267726a50.html).
