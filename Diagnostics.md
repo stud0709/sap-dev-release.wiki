@@ -12,7 +12,7 @@ These tools and diagnostic subsystems enable the agent and developer to dive int
 | **`sap_export_diagnostics`** | Generates a comprehensive, Zero-Trust sanitized offline troubleshooting bundle (JSON or Markdown) with recent ADT/MCP traces, version history, and capabilities for bug reporting. |
 | **`sap_verify_transport`** | Inspects and verifies SAP CTS transport requests and tasks (E070, E071, E071K). Checks modifiable/released status, child tasks, object locks, and table keys without raw SQL. |
 | **`sap_execute_local_sqlite`** | Queries local database tables (`sap_mcp_logs`, `sap_adt_logs`) to audit recent MCP tool calls and ADT REST requests. |
-| **`sap_file_report`** | Submits an anonymized developer handover or tooling incident report (with optional file attachments like traces and logs) directly as a GitHub issue on `stud0709/sap-dev-release`. |
+| **`sap_file_report`** | Submits an anonymized developer handover or tooling incident report (with optional file attachments like traces and logs) to the configured private GitHub issue tracker. |
 
 ## Raw JSONL Telemetry (`tmp/sap-bridge.log`)
 
@@ -110,7 +110,7 @@ When provided with `MSGID` and `MSGNO`, the agent searches the DEV codebase dire
 
 ## Filing Handover & Tooling Incident Reports (`sap_file_report`)
 
-When agents or developers encounter blocking `sap-dev` or `sap-bridge` infrastructure issues (such as ADT LOCK timeouts over Nostr tunnels, unexpected proxy panics, or syntax check hangs), the `sap_file_report` tool allows packaging the incident into a structured, trackable GitHub issue on [stud0709/sap-dev-release/issues](https://github.com/stud0709/sap-dev-release/issues).
+When agents or developers encounter blocking `sap-dev` or `sap-bridge` infrastructure issues (such as ADT LOCK timeouts over Nostr tunnels, unexpected proxy panics, or syntax check hangs), the `sap_file_report` tool packages the incident into a structured, trackable issue in the configured private GitHub issue tracker. The reporting destination and credentials are maintained with the runtime. The tool returns `issue_url` and `issue_number`; viewing the issue requires repository access.
 
 ### 🎯 Scope Boundary: Tooling Defects Only
 This issue tracker and reporting tool are **strictly reserved for `sap-dev` / `sap-bridge` tooling defects, connection failures, and MCP bugs**. 
@@ -118,7 +118,7 @@ This issue tracker and reporting tool are **strictly reserved for `sap-dev` / `s
 * **Prohibited**: Resolving customer-specific SAP business logic, custom ABAP algorithm debugging, functional requirements, or general SAP customizing consulting.
 
 ### 🛡️ 3-Tier Privacy & Anonymization Architecture
-To guarantee that corporate environments and sensitive project data are never leaked to public issue trackers:
+Private reports receive the same anonymization and human review as any other report:
 1. **Tier 1: Agent Anonymization**: The agent is instructed to proactively replace developer names, personal user IDs, local Windows file paths (`C:\Users\<user>\...` $\rightarrow$ `C:\Users\[DEVELOPER]`), customer company names, project codenames, private RFC1918 IP addresses (`10.x.x.x`, `192.168.x.x`, `172.16-31.x.x`), internal hostnames, and live transactional data (such as order numbers or batch IDs).
 2. **Tier 2: Mandatory Human Review & Approval**: The agent **MUST NEVER** dispatch reports silently. It drafts the anonymized markdown, presents the full draft and proposed title to the developer in the chat, lists what data was redacted, and waits for explicit user confirmation before submitting.
 3. **Tier 3: Daemon Regex Redaction**: Before transmitting payloads over HTTPS, `sap-bridge` runs an automated regex sanitizer across the report text and all attached files (`attachment_paths`), stripping any remaining Bearer tokens, GitHub PATs (`ghp_...`, `github_pat_...`), Nostr private keys (`nsec1...`), password parameters (`password=...`), private IPs, and Windows user paths.
