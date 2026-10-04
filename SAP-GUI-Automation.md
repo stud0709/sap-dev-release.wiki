@@ -23,7 +23,7 @@ The `sap-dev` AI skill includes a dedicated presentation-layer automation engine
 | **`sap_gui_execute_sequence`** | Executes a multi-step macro sequence in SAP GUI with parameter substitution, dynamic table-row queries, assertions, and milestone checkpoints. |
 | **`sap_gui_manage_sequence`** | Manages named, parameterized SAP GUI automation macro sequences in SQLite (`save`, `read`, `list`, `delete`). |
 | **`sap_gui_eval`** | Evaluates raw JavaScript directly inside the active SAP GUI session. Bypasses GUI error dialogs and returns exact JSON errors. |
-| **`sap_maintain_customizing`** | Programmatically maintains customizing tables, views, or view clusters via standard SAP maintenance dialogs (SM30/SM34) supporting INSERT, UPDATE, TRANSLATE, and DELETE with automatic PK validation and CTS binding. |
+| **`sap_maintain_customizing`** | Programmatically maintains customizing tables, views, or view clusters via standard SAP maintenance dialogs (SM30/SM34) supporting INSERT, UPDATE, TRANSLATE, and DELETE with automatic PK validation and CTS binding. (Part of the Dual Customizing Architecture, see [[Customizing Management|Customizing-Management]]). |
 | **`sap_request_gui_permissions`** | Bulk-requests permissions across SAP GUI Guard scopes (`TRANSACTION`, `TABLE_MAINT`, `CUSTOMIZING`) by injecting them into the user's SAP GUI Guard queue for approval. |
 
 ---

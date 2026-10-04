@@ -6,11 +6,10 @@
 | :--- | :--- |
 | **`sap_bridge_status`** | Retrieves the SAP-Bridge Web Dashboard URL, active SAP system connections, IDE tracking IDs, and the proxy binary_build_time. |
 | **`sap_execute_local_sqlite`** | Access to local SQLite database. |
-| **`sap_get_supported_capabilities`** | Returns all supported pipeline capabilities: embedded hooks (object types, aspects) and external hooks. |
+| **`sap_get_supported_capabilities`** | Returns all supported pipeline capabilities: embedded object adapters (object types and aspects). |
 | **`sap_list_versions`** | Queries the local SQLite database to retrieve the version history for objects in the current system. Use this to find version numbers before calling sap_diff_versions. |
 | **`sap_lookup_object_types`** | Retrieves a dictionary of known SAP ADT object types and their descriptions from the local cache. |
 | **`sap_manage_gui_template`** | Manages custom WebGUI templates in the SQLite database to customize dynamic line-level navigation. |
-| **`sap_manage_interpreter_configs`** | Manages command interpreter executable paths (e.g. mapping `.py` to `python`) for custom aspect hooks in the SQLite database. |
 | **`sap_manage_object_type_config`** | Manages custom object type extension mappings, regex-based matching patterns, and URI resolution templates in the local SQLite database. |
 | **`sap_ping`** | Pings the configured SAP backend to verify connectivity and retrieve an active CSRF session token. |
 | **`sap_portal_login`** | Launches an interactive browser window to log in to me.sap.com and completes S-User authentication. |

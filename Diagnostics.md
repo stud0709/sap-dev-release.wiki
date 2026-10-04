@@ -13,6 +13,7 @@ These tools and diagnostic subsystems enable the agent and developer to dive int
 | **`sap_verify_transport`** | Inspects and verifies SAP CTS transport requests and tasks (E070, E071, E071K). Checks modifiable/released status, child tasks, object locks, and table keys without raw SQL. |
 | **`sap_execute_local_sqlite`** | Queries local database tables (`sap_mcp_logs`, `sap_adt_logs`) to audit recent MCP tool calls and ADT REST requests. |
 | **`sap_file_report`** | Submits an anonymized developer handover or tooling incident report (with optional file attachments like traces and logs) to the configured private GitHub issue tracker. |
+| **`sap_search_issues`** | Searches open and closed GitHub issues in the configured issue tracker to check for duplicates before filing reports. Supports text search and state filtering ('all', 'open', 'closed'). |
 
 ## Raw JSONL Telemetry (`tmp/sap-bridge.log`)
 

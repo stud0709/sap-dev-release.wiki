@@ -22,7 +22,59 @@ Because the bridge relies on a browser to hook the native network layer inside C
 
 ---
 
-## 2. Copy the Tunnel Pairing Token
+## 2. Configure Nostr Relay Settings (`nostr_settings`)
+
+The `sap-bridge` daemon manages WebSocket transport across one or more Nostr relays using a structured JSON array (`nostr_settings`). 
+
+![Nostr Settings](./images/nostr_settings.png)
+
+### A. Configuration Priority & Hierarchy
+
+Nostr settings follow a strict, non-overlaying all-or-nothing priority:
+
+1. **Connection-Specific `nostr_settings`**:
+   - If defined on the SAP connection card, it completely overrides the workspace settings.
+   - The connection configuration is **100% self-contained**—there is zero field-level merging or ID-matching between connection and workspace settings.
+2. **Workspace Default `nostr_settings`**:
+   - If the connection card has no local Nostr JSON (left empty), the **workspace definition applies** as-is.
+3. **Fallback Baseline**:
+   - If neither the connection nor the workspace defines Nostr settings, the daemon automatically falls back to built-in public relays (`wss://relay.damus.io` and `wss://relay.primal.net`).
+
+### B. Dedicated Nostr Configuration Modal
+
+Click **"Configure Nostr..."** (or **"Configure Default Nostr..."** in Workspace Settings) to open the focused JSON editor dialog:
+
+- **Monospace JSON Editor**: Full control over relay definitions, transport boundaries, and authentication.
+- **`[Template]`**: Populates a starter template showcasing all available flags:
+  ```json
+  [
+    {
+      "id": "default",
+      "relays": [
+        "wss://relay.damus.io",
+        "wss://relay.primal.net"
+      ],
+      "payload_size": 65536,
+      "chunk_pacing_ms": 50,
+      "identity_key": ""
+    }
+  ]
+  ```
+- **`[+ Add Group]`**: Appends an additional relay group (e.g. `corp`, `backup`) for multi-network routing.
+- **`[Format JSON]`**: Validates and pretty-prints the JSON configuration.
+- **`[Copy JSON]`**: One-click clipboard copy, allowing you to easily copy the workspace configuration into a connection card to customize as needed.
+- **`[Nostr Identity]`**: Opens the keypair utility dialog to generate a fresh Nostr keypair or derive public keys (`npub` / hex) from an existing private key (`nsec` / hex).
+- **Live Validation Badge**: Renders real-time syntax validation along with effective worst-case transport boundaries:
+  - **Effective Payload Size**: $\min(\text{all groups})$ clamped to a 16 KB floor.
+  - **Effective Chunk Pacing**: $\max(\text{all groups})$ delay in milliseconds to protect slower relays from rate-limiting.
+
+> [!NOTE]
+> **Channel & PSK Separation**:
+> Relay groups (`nostr_settings`) govern purely the **transport layer** (where and how packets flow). Session addressing (`nostr_topic`) and end-to-end encryption (`nostr_key`, an AES-256-GCM symmetric PSK) are generated randomly per connection and stored safely in your encrypted vault. Multiple connections sharing the same relays will never cross-talk or collide.
+
+---
+
+## 3. Copy the Tunnel Pairing Token
 
 In your `sap-bridge` Web UI Dashboard:
 
@@ -34,7 +86,7 @@ In your `sap-bridge` Web UI Dashboard:
 
 ---
 
-## 3. Connect via Remote Session (Citrix / VDI)
+## 4. Connect via Remote Session (Citrix / VDI)
 
 ![Tunnel UI](./images/tunnel_ui.png)
 
@@ -46,7 +98,7 @@ In your `sap-bridge` Web UI Dashboard:
 
 ---
 
-## 4. Bidirectional File Transfer
+## 5. Bidirectional File Transfer
 
 You can securely transfer files between your local IDE workspace and the remote SAP session over the established Nostr Tunnel:
 
@@ -66,7 +118,7 @@ You can securely transfer files between your local IDE workspace and the remote 
 
 ---
 
-## 5. Automating Remote SAP GUI for Java (VDI / Citrix)
+## 6. Automating Remote SAP GUI for Java (VDI / Citrix)
 
 If you are running **SAP GUI for Java** inside your remote desktop session (such as Citrix, Windows Virtual Desktop / Azure Virtual Desktop on Windows, or remote Mac), you can automate Dynpro screens, inspect element hierarchies, execute transactions, and perform declarative table maintenance (`SM30`/`SM34`) seamlessly across the tunnel.
 
@@ -87,11 +139,12 @@ For complete setup instructions, architecture diagrams, and multi-client isolati
 
 ### 1. Relay & Topic Configuration
 
-- **System Settings Configuration**: Nostr Relay URLs and Workspace Topics are configured per SAP system in the `sap-bridge` Web UI Dashboard. Edit your SAP system card settings to adjust the list of active Nostr relay servers.
-- **Firewall & Proxy Restrictions in VDI/Citrix**: If your corporate Citrix / VDI environment blocks connection to public WebSocket relays (such as `wss://relay.damus.io` or `wss://nos.lol`), specify internal corporate Nostr relays or accessible WebSocket endpoints in your system settings.
-- **Token Pairing Mismatch**: The **Tunnel Pairing Token** encodes your configured relays and topic. If you change relay endpoints in the Web UI Dashboard, click **"Copy Tunnel Pairing Token"** again and paste the updated token into the browser session inside VDI/Citrix.
+- **Configuration Hierarchy (`nostr_settings`)**: If custom relay groups are defined in the SAP system card, they completely override the workspace defaults (all-or-nothing). If left empty, the connection inherits the workspace defaults.
+- **Transport vs. Channel Separation**: `nostr_settings` configures purely relay transport infrastructure (`relays`, `payload_size`, `chunk_pacing_ms`, and optional `identity_key`). The channel addressing (`nostr_topic`) and payload encryption key (`nostr_key` AES-256-GCM PSK) are managed per connection and automatically encoded in the Pairing Token.
+- **Firewall & Proxy Restrictions in VDI/Citrix**: If your corporate Citrix / VDI environment blocks public WebSocket relays (e.g. `wss://relay.damus.io`), configure internal corporate Nostr relays in the dedicated Nostr Configuration modal (`[Configure Nostr...]`).
+- **Token Pairing Mismatch**: The **Tunnel Pairing Token** encodes your effective relays, connection topic, and encryption key. If you adjust relay endpoints in `nostr_settings`, click **"Copy Tunnel Pairing Token"** again and paste the updated token into the browser session inside VDI/Citrix.
 - **Ephemeral Security**: Tunnel messages use ephemeral Nostr events (`kind: 20000`), processed strictly in memory by WebSocket relays without persistent disk storage.
-- **Large Payloads & Chunking**: Payloads are compressed with browser `gzip` and sliced into 32 KB chunk events. If a relay drops a chunk, `sap-bridge`'s 3-second inactivity monitor automatically issues a `nack` event to fetch missing chunks from the short 30-second in-memory cache.
+- **Large Payloads & Dynamic Arbitration**: Payloads are compressed with browser `gzip` and sliced into chunks matching the effective worst-case limit across your active relays (with dynamic NIP-11 probe clamping). If a relay drops a chunk, `sap-bridge`'s inactivity monitor automatically issues a `nack` event to fetch missing chunks from the 30-second in-memory cache.
 
 ### 2. Resolving HTTPS Host & Port on SAP (SMICM & SICF)
 

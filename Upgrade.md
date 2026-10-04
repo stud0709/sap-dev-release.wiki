@@ -29,7 +29,7 @@ A more general check is performed by the connection dashboard. It will show you 
   * **Update Record (`PUSH`)**: Immediately after successfully deploying the new code, the Assistant records a `"PUSH"` version in the log.
   * This guarantees that your backend edits are never lost and can be compared or restored at any time.
 * **Customizable Extension Safety Warnings & Overwrite Protection**:
-  * For the custom extension class components (`ZCL_SAP_DEV_RPC_EXT` main class, local definitions, and local implementations) which contain custom handlers/ICF endpoint overrides:
+  * For the custom extension class components (`ZCL_SAP_DEV_RPC_EXT` main class, local definitions, and local implementations) which contain custom handler methods or ICF endpoint overrides:
     * Displays a prominent yellow warning message spanning all columns directly below the class component: `⚠️ Customizable Extension (contains your custom ICF handlers). Overwriting will discard local edits.`
     * Automatically excludes these files from the "Select All" checked toggle if they are already installed, preventing accidental bulk updates.
     * Triggers a blocking confirmation dialog requesting explicit user approval before starting deployment if any existing extension files are selected.

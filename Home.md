@@ -19,6 +19,7 @@ And then there is the "SAP Factor." Much like *Isla de Muerta* from *Pirates of 
 - [[SAP GUI Automation|SAP-GUI-Automation]]
   - [[Running SAP GUI for Java in VDI|Running-SAP-GUI-for-Java-in-VDI]]
 - [[Connecting to Remote SAP Sessions (Tunnel)|Connecting-to-Remote-SAP-Sessions]]
+- [[Configuring Access to S/4HANA Cloud with Basic Auth|Configuring-Access-to-S4HANA-Cloud-with-Basic-Auth]]
 - [[Processing ATC Findings|Processing-ATC-Findings]]
 - [[Diagnostics]]
 - [[Debugging]]
@@ -30,7 +31,6 @@ And then there is the "SAP Factor." Much like *Isla de Muerta* from *Pirates of 
 ## Extensibility & Customization
 
 - [[Extensibility]]
-  - [[Hook Development|Hook-Development]]
 
 ## A typical `sap-dev` workflow
 
