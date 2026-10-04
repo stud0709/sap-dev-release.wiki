@@ -90,6 +90,8 @@ ln -s "<reference_location_of_the_skill>\sap-dev" "<your_workspace>\.agents\skil
 - You can group connections using the **Landscape** text attribute (e.g. `"Company 1"`). When creating or editing connections, the Web UI provides an autocomplete dropdown listing existing landscapes to prevent typos.
 - **Fail-Safe Restrictions**: Pushing changes and activating objects are strictly blocked on systems marked with a `"quality"`, `"production"`, or `"test"` role. If a Q, P, or Test system belongs to a landscape, the error message will automatically search the workspace vault and suggest using the corresponding `"development"` system in the same landscape.
 - Additional controls will be shown depending on the chosen connection type and whether the password should be injected at runtime.
+- **S/4HANA Cloud**: For SAP S/4HANA Cloud environments (Public Edition / sandbox tenants), see [[Configuring Access to S/4HANA Cloud with Basic Auth|Configuring-Access-to-S4HANA-Cloud-with-Basic-Auth]] for provisioning Technical Communication Users, Communication Arrangements, and OData catalog endpoints.
+- **API Root Paths**: For details on default API endpoints across standard ABAP, S/4HANA Cloud, BTP, and Non-ABAP systems, see [[API Root Paths|API-Root-Paths]].
 
 ## 4. Setting Up RPC Proxy
 
@@ -116,7 +118,7 @@ Some tools (like `sap_execute_ext_method`) cannot reuse an existing ADT endpoint
    - Create a new sub-element named `zsapdevrpc` (or any custom path).
    - In the **Handler List** tab, enter the extension class `ZCL_SAP_DEV_RPC_EXT` (which inherits from `ZCL_SAP_DEV_RPC` and allows subclassing custom translation handlers).
    - Save and Activate the ICF node. Remember to add it to your package and TR if you transport to other systems.
-3. **Configure the Path:** The daemon automatically probes the availability of the RPC proxy node on startup. If you configured a custom ICF path on your SAP system (other than `/sap/bc/zsapdevrpc`), open the SAP-Bridge Web Dashboard, edit your connection, click the **Agent Settings** icon (file with a gear), and specify your custom path in the **Agent RPC Path** field.
+3. **Configure the Path:** The daemon automatically probes the availability of the RPC proxy node on startup. If you configured a custom ICF path on your SAP system (other than `/sap/bc/zsapdevrpc`), open the SAP-Bridge Web Dashboard, edit your connection, click the **Agent Settings** icon (file with a gear), and specify your custom path in the **Agent RPC Path** field. For API Root Path configuration and defaults, see [[API Root Paths|API-Root-Paths]].
 
 ![Agent Settings](./images/agent_settings.png)
 
