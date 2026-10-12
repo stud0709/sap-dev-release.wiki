@@ -2,7 +2,7 @@
 
 The **`sap-bridge` Tunnel** allows you to securely expose ABAP backend tools to your local AI Agent without relying on VPNs, SAP Routers, or direct ingress ports. This is highly beneficial for organizations that isolate SAP behind Citrix, Windows Virtual Desktop, or secure network silos.
 
-The tunnel establishes an **End-to-End Encrypted (E2EE) WebSocket connection over Nostr Relays** directly from your local Go daemon engine into a running browser session executing *inside* the secure boundary.
+The tunnel establishes an **End-to-End Encrypted (E2EE) WebSocket connection over Nostr Relays** between the local `sap-bridge` runtime and a browser session inside the secure boundary.
 
 This document describes how to deploy the tunnel and manage the connection successfully.
 

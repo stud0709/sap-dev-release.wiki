@@ -2,6 +2,12 @@
 
 The **Upgrade** tab in the `sap-bridge` Web Dashboard is a central command hub for synchronizing ABAP reference components, managing transport requests, and tracking local SQLite database migration health.
 
+## Skill package upgrades from v1.1602
+
+The v1.1602 auto-installer replaces files included in a newer release ZIP. It leaves older files that are absent from that ZIP in the installation directory. After an in-place upgrade to v1.1715, the old Markdown manuals and Fiori accelerator script can remain on disk even though the current skill uses instructions and the script served by the running bridge.
+
+For a clean installation, stop the bridge, move the existing `sap-dev` skill directory to a backup location outside the active skills directory, and extract the new release ZIP into the active skills directory. Restart the bridge and verify the new skill before retiring the backup. Inspect the backup for user-owned files and settings first. Later updates made by the newer updater ask for confirmation before removing obsolete files.
+
 ---
 
 ## 1. ABAP Reference Files Upgrade
@@ -72,5 +78,5 @@ At the bottom of the page, the **SQLite Database Status** card shows the health 
 ![DB Status](./images/db_util.png)
 
 * **DB Migrations Tracker**: Displays the current database schema version alongside the expected target version.
-* **Integrity Validation Checklist**: Validates that all internal MCP and diagnostics tables (such as `sap_mcp_logs`, `sap_adt_logs`, and version tables) are properly created and indexed.
+* **Integrity Validation Checklist**: Validates the local activity, diagnostics, and version history storage needed by the current release.
 * **Fresh Reinstall Database**: Wipes and rebuilds the local SQLite database schema. This is highly useful for cleaning up diagnostic data or resolving local schema corruption, while leaving your secure credentials in `.sap_credentials.json` untouched.

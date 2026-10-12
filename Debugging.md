@@ -10,13 +10,13 @@ It supports debugging across **SAP GUI for Windows**, **SAP GUI for Java**, **HT
 
 | Tool Name | Lifecycle Stage | Description |
 | :--- | :--- | :--- |
-| **`sap_debug_trace`** | **One-Shot (Track A)** | **Recommended**: Automated execution trace. Sets a breakpoint (`line`, `statement`, `exception`, or `message`), fires an asynchronous trigger request, catches the session, steps forward, evaluates `SY` system fields & watched variables, and guarantees auto-cleanup in a single call. |
-| **`sap_debug_breakpoint`** | **Setup** | Unified breakpoint manager: set, list, or clear external/session breakpoints across strictly typed targets (`line`, `statement`, `exception`, `message`). Supports user targeting (e.g. `user: "YDZHENYEYEV"`). |
-| **`sap_debug_attach`** | **Attach** | Initializes background HTTP long-poll listener, catches waiting debuggee sessions, and can automatically resynchronize & trigger SAP GUI execution (`trigger_program: "ZREPORT"`) or HTTP endpoints (`trigger_uri: "..."`). |
-| **`sap_debug_context`** | **Inspect** | Retrieves current stack frames, active variables, and auto-evaluated `SY` system fields from the active debug session. |
-| **`sap_debug_step`** | **Navigate** | Executes a debugging step (`stepInto`, `stepOver`, `stepReturn`, `stepContinue`, `detachDebugger`, `terminateDebuggee`) and returns the updated stack and variables. |
-| **`sap_debug_evaluate`** | **Inspect** | Evaluates and drills down into complex internal tables, structures, or expressions (`parent_id: "LT_DATA"`). |
-| **`sap_debug_cleanup`** | **Teardown** | Drops active debug sessions and safely wipes external breakpoints from backend `ICFATTRIB` tables. |
+| **`sap_debug_trace`** | Recommended: One-shot debug trace. Sets a breakpoint, fires an asynchronous HTTP trigger, steps, evaluates SY & variables, and auto-detaches cleanly in a single call. |
+| **`sap_debug_breakpoint`** | Sets, lists, or clears this connection's owned project breakpoints. |
+| **`sap_debug_attach`** | Attaches to this debugger project's controlled HTTP trigger. Provide trigger_uri; use the connection user. |
+| **`sap_debug_context`** | Retrieves current call stack, local variables, and system fields for an active debug session. |
+| **`sap_debug_step`** | Executes single-step debugging commands (step into, step over, step return, or continue) in an active session. |
+| **`sap_debug_evaluate`** | Evaluates ABAP expressions, variables, or internal tables in an active debug session. |
+| **`sap_debug_cleanup`** | Terminates active SAP debugging sessions and deletes external breakpoints to prevent lock contention. |
 
 ---
 

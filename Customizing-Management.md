@@ -2,17 +2,21 @@
 
 The SAP-Dev agent supports maintaining SAP Customizing (tables, views, view clusters) via a Dual Customizing Architecture.
 
+| MCP tool | Purpose |
+| :--- | :--- |
+| **`sap_maintain_customizing_bcset`** | Applies BC Set record changes (insert, update, delete) to customizing tables and views with transport request tracking. |
+
 ## Dual Customizing Architecture
 
 There are two distinct engines available for customizing maintenance, each suited for different use cases:
 
 ### 1. GUI Automation Engine (sap_maintain_customizing)
-- **Preferred Method**: Best for standard SM30/SM34 dialogs.
+- **Use case**: Native SM30/SM34 dialogs when the BC Set engine cannot cover the activity or TMG events are required.
 - **How it works**: Drives full Dynpro PBO/PAI logic through the SAP GUI for Java.
 - **Advantages**: Triggers native Table Maintenance Generator (TMG) user-exit events (Events 01-28), ensuring that all foreign-key enrichments, field derivations, and interactive validations are executed exactly as they would be for a human user.
 
 ### 2. BC Set Engine (sap_maintain_customizing_bcset)
-- **Headless Method**: Executes via the SAP BC Set engine.
+- **Preferred for supported tables and views**: Executes headlessly via the SAP BC Set engine.
 - **How it works**: Fast, strictly key-addressed, multi-language dictionary synchronization with native CTS transport recording (\E071K\).
 - **Critical Constraint**: **SAP standard suppresses TMG user-exit events when activating BC Sets.** You must double-check data entries and perform post-validation when using this engine, as standard derivation rules will not run.
 
@@ -27,12 +31,9 @@ Use sap_search_customizing to discover SPRO hierarchy locations, search activiti
 Use sap_explore_customizing to retrieve complete DDIC table metadata, primary keys, check tables, domain fixed values, official IMG documentation, and existing sample records.
 
 ### Phase 3: Governance Authorization
-Submit targets via sap_request_customizing_permissions. 
-- Provide the preferred engine ("GUI_AUTOMATION", "BC_SET", or "BOTH").
-- The user approves the request in the **SAP GUI Guard** tab of the Web Dashboard.
-- **Engine Badges**: The dashboard displays engine badges (\GUI Automation\ vs a warning-orange \BC Set\ badge with a tooltip alerting to TMG event suppression).
+Submit targets via `sap_request_customizing_permissions` with the intended `GUI_AUTOMATION` or `BC_SET` engine. The user approves the target, engine scope, and CTS transport in the **Customizing Guard** tab of the Web Dashboard; the dashboard can grant All Engines when appropriate.
 
 ### Phase 4: Execution
 Execute the change using either sap_maintain_customizing or sap_maintain_customizing_bcset.
 - **Automatic CTS Binding**: Approved CTS transport requests are automatically bound to the maintenance calls.
-- **Rollback Backups**: Every mutating run automatically captures the previous table state and persists a rollback snapshot.
+- **Version Baseline**: Before the first productive change to a target, maintenance reads the affected existing rows and records a baseline in local version history when available. Review versions and read back target rows before a restore or retry.

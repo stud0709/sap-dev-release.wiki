@@ -1,6 +1,10 @@
 # SAP-Bridge Extensibility & Customization
 
-The `sap-dev` AI Skill supports dynamic, on-demand extensibility to customize how SAP objects are processed, parsed, and pushed to the backend, or to execute custom backend logic without modifying Go daemon source code.
+The `sap-dev` AI Skill supports workspace-specific object mappings, ABAP object handlers, and guarded RPC extension methods. Inspect supported capabilities with `sap_get_supported_capabilities` before configuring a new workflow.
+
+| MCP tool | Purpose |
+| :--- | :--- |
+| **`sap_execute_ext_method`** | Executes a public extension method in ZCL_SAP_DEV_RPC_EXT on the target SAP system with structured JSON parameter passing. Protected by zero-trust Execution Guard authorization. |
 
 ---
 
@@ -10,16 +14,16 @@ The `sap-dev` AI Skill supports dynamic, on-demand extensibility to customize ho
 flowchart TD
     Start["New SAP Capability or Object Needed"] --> Decision{"Standard ADT REST Endpoint Exists?"}
     
-    Decision -- "YES" --> Pillar1["Pillar 1: Dynamic ADT Object Type Config<br/><b>Tool:</b> <code>sap_manage_object_type_config</code><br/>• No ABAP coding, SQLite-persisted<br/>• URI templates & regex matching<br/>• Full ADT Lock, Versioning & Push lifecycle"]
+    Decision -- "YES" --> Pillar1["Pillar 1: ADT object variant config<br/><b>Tool:</b> <code>sap_manage_object_type_config</code><br/>• Verified native type and URI mapping<br/>• Fetch and push support checked per aspect"]
     
     Decision -- "NO" --> Decision2{"Where does the logic run?"}
-    Decision2 -- "Custom Object Type" --> Pillar2["Pillar 2: Backend ABAP Object Handler<br/><b>Class:</b> Subclass of <code>ZCL_SAP_DEV_OBJECT_HDLR</code><br/>• Custom database manipulation & CTS logic<br/>• Dynamic discovery via <code>SEOMETAREL</code>"]
-    Decision2 -- "Custom RPC / Scratchpad" --> Pillar3["Pillar 3: In-Kernel ABAP RPC Extensions<br/><b>Class:</b> <code>ZCL_SAP_DEV_RPC_EXT</code><br/>• <code>sap_execute_ext_method</code><br/>• Method-level AST Guarding & Dual-Purpose Scratchpad"]
+    Decision2 -- "Custom Object Type" --> Pillar2["Pillar 2: Backend ABAP Object Handler<br/><b>Class:</b> Subclass of <code>ZCL_SAP_DEV_OBJECT_HDLR</code><br/>• Custom fetch and push aspects"]
+    Decision2 -- "Custom RPC / Scratchpad" --> Pillar3["Pillar 3: ABAP RPC Extensions<br/><b>Class:</b> <code>ZCL_SAP_DEV_RPC_EXT</code><br/>• <code>sap_execute_ext_method</code><br/>• Execution Guard approval"]
 ```
 
 | Extensibility Pillar | Trigger / Tool | Primary Purpose | Implementation Location |
 | :--- | :--- | :--- | :--- |
-| **1. Dynamic ADT Object Types** | `sap_manage_object_type_config` | Add ADT endpoints for unmapped SAP object types | SQLite DB (`sap_custom_object_types`) |
+| **1. ADT Object Variants** | `sap_manage_object_type_config` | Configure verified repository and native ADT mappings | Workspace configuration |
 | **2. ABAP Backend Handlers** | `ZCL_SAP_DEV_OBJECT_HDLR` | Custom backend push/fetch/metadata logic for non-ADT objects | ABAP class inheriting from `ZCL_SAP_DEV_OBJECT_HDLR` |
 | **3. In-Kernel ABAP Extensions** | `sap_execute_ext_method` | Exploratory logic, data repairs, and custom RPC methods | `ZCL_SAP_DEV_RPC_EXT` (e.g. `EXECUTE_SCRATCHPAD`) |
 
@@ -27,29 +31,23 @@ flowchart TD
 
 ## 2. Dynamic ADT Object Type Configuration (`sap_manage_object_type_config`)
 
-When you need to work with an SAP object type that has an ADT REST endpoint but is not built into the bridge binary:
+List the workspace's current native variants and migration conflicts first. Use an exact `repository_type` and `adt_type` for a native variant:
 
 ```json
-sap_manage_object_type_config(
-  action: "create",
-  object_type: "SFIR",
-  adt_type: "SFIR/S",
-  extension: ".xml",
-  use_full_xml: true,
-  creation_parent: "/sap/bc/adt/sfir",
-  creation_content_type: "application/vnd.sap.adt.sfir.v1+xml",
-  adt_templates: [
-    {
-      "pattern": "^.*$",
-      "template": "discovery:http://www.sap.com/adt/categories/sfir:/sap/bc/adt/sfir/$0"
-    }
-  ]
-)
+{
+  "workspace_dir": "C:/work/sap-project",
+  "action": "create",
+  "repository_type": "TABL",
+  "adt_type": "TABL/DS",
+  "extension": ".xml",
+  "sub_type": "structures"
+}
 ```
 
-- **Zero-Code Lifecycle**: `sap_fetch` and `sap_push` immediately use these templates for lock, fetch, push, and unlock operations without restarting the daemon or modifying Go source.
-- **Persistence**: Configuration is persisted locally in the workspace SQLite database (`sap_custom_object_types`).
-- **Management Actions**: Supports `create`, `update`, `delete`, and `list`.
+- **Management actions**: `list`, `read`, `create`, `update`, and `delete` manage canonical entries. `inspect_legacy`, `repair`, and `dismiss_conflict` handle migrated conflicts shown by `list`.
+- **Native support**: Verify the exact type and required aspects on the target system. URI mappings operate only within supported object workflows; a mapping does not itself add backend fetch, push, lock, or versioning support.
+- **Discovery**: Prefer the target system's ADT discovery information for creation collections and MIME types. Leave `creation_parent` and `creation_content_type` unset when discovery provides them.
+- **Refresh**: Restart the bridge after template changes, then fetch the object again before writing.
 
 ---
 
@@ -73,7 +71,7 @@ CLASS zcl_sap_dev_hdlr_custom DEFINITION
 ENDCLASS.
 ```
 
-2. **Runtime Discovery**: The central RPC dispatcher `ZCL_SAP_DEV_RPC` automatically detects all active subclasses via `SEOMETAREL` at runtime. No bridge proxy recompilation or SICF reconfiguration is needed.
+2. Activate the subclass, then verify its supported aspects through `sap_fetch` and `sap_push` in a fresh backend context. Object Guard and transport approval still govern writes.
 
 ---
 
@@ -112,6 +110,6 @@ METHODS custom_action
 Generate boilerplates via `sap_get_creation_template(object_name="MY_ACTION", object_type="RPC_METHOD")`.
 
 ### Zero-Trust Governance & Transportability
-- **Method-Level AST Guarding**: The Go Bridge extracts *only* the specific `METHOD <name> ... ENDMETHOD` block, generates localized method diffs and SHA-256 fingerprints, and requires user approval in the Web UI **Execution Guard** before execution.
+- **Execution Guard**: Review and approve the intended method in the Web Dashboard before calling `sap_execute_ext_method`. Approval can be pinned to the activated code version.
 - **Enterprise Transportability (`DEV` → `QAS` → `PRD`)**: Operational data repairs and reconciliation scripts staged in `ZCL_SAP_DEV_RPC_EXT` are captured in CTS transport requests, code-reviewed, and transported cleanly through the landscape.
 - **Zero Dictionary Clutter**: Eliminates the need for throwaway `IF_OO_ADT_CLASSRUN` classes that bypass security checks and clutter the system dictionary.

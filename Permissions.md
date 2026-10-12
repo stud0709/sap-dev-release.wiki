@@ -77,7 +77,7 @@ To manage multi-system landscapes securely:
 
 | Tool Name                                 | Description                                                                                                                            |
 |:----------------------------------------- |:-------------------------------------------------------------------------------------------------------------------------------------- |
-| **`sap_request_api_permissions`**         | Bulk-requests permissions for multiple raw SAP REST endpoints by injecting them into the user's Pending Intercepts queue for approval. |
-| **`sap_request_object_permissions`**      | Bulk-requests permissions for multiple SAP objects by injecting them into the user's Pending Push & Activate queue for approval.       |
-| **`sap_request_gui_permissions`**         | Bulk-requests permissions across SAP GUI Guard scopes (`TRANSACTION`, `TABLE_MAINT`, `CUSTOMIZING`) by injecting them into the user's SAP GUI Guard queue for approval. |
-| **`sap_request_customizing_permissions`** | Bulk-requests permissions for customizing tables or views by injecting them into the user's Pending Customizing queue for approval (convenience wrapper for `CUSTOMIZING` scope). |
+| **`sap_request_api_permissions`**         | Bulk-requests permissions for multiple raw SAP REST endpoints and specific OData CRUD entity sets by injecting them into the user's Pending Intercepts queue for approval. |
+| **`sap_request_object_permissions`**      | Requests permissions for an SAP object (via local file path or object name/type) by injecting it into the user's Pending Object Guard queue for approval. |
+| **`sap_request_gui_permissions`**         | Requests SAP GUI automation permissions for transactions, table maintenance, or customizing from the user. |
+| **`sap_request_customizing_permissions`** | Requests customizing write permissions. Specify the execution engine for this request; the user may approve the requested technology or All Engines in the Dashboard. |

@@ -20,12 +20,14 @@ This set of tools enables the agent to effectively edit and syntax-check ABAP so
 
 | Tool Name | Description |
 | :--- | :--- |
-| **`sap_activate_object`** | Activates an inactive ABAP object (draft) in the SAP backend.<br>- Output: Automatically returns ABAP syntax errors via the chkl:messages payload if activation fails.<br>- Schema: Uses standard object_name and object_type (or object_uri) for URI resolution. |
+| **`sap_activate_object`** | Activates inactive ABAP development objects in the SAP backend and returns syntax or activation messages. |
 | **`sap_check_syntax`** | Runs a native ADT syntax check matching Eclipse engine logic to validate ABAP code without saving. |
-| **`sap_diff_versions`** | Compares two source versions of an SAP object and returns a unified diff.<br>- Semantic Targets: "draft" (local file), "active" (live SAP active), "inactive" (live SAP inactive).<br>- Relative SQLite Targets: "-1" (latest local baseline), "-2" (version before that).<br>- Absolute SQLite Targets: "1", "2" (specific version numbers).<br>Defaults: from_version="draft", to_version="active". |
+| **`sap_diff_versions`** | Computes unified diffs between revisions of an ABAP object (local draft vs. active, or between historical version numbers). |
 | **`sap_fetch_inactive_objects`** | Fetches the list of all inactive objects currently held by the authenticated user from the SAP backend. |
-| **`sap_fetch`** | Fetches different representations (aspects) of an SAP object: `'source'` (ABAP code), `'definitions'` (class local definitions), `'implementations'` (class local implementations), `'testclasses'` (ABAP unit test classes), `'macros'` (class macros), `'metadata'` (XML metadata), `'translations'` (multi-language translations), `'dynpro'` (screen flow/layout), or `'textelements'` (report text pool). Staging option (`for_editing: true`) saves the file to the local workspace and records a baseline ETag for conflict tracking. |
-| **`sap_get_creation_template`** | Fetches a clean, patch-compatible XML creation template for a given SAP object type (DDIC or repository code objects), dynamically querying the backend or generating it offline. |
-| **`sap_push`** | Pushes local source, metadata XML, translations, textelements, dynpros, or class components back to the SAP backend as an inactive version.<br>- Aspects: `'source'`, `'definitions'`, `'implementations'`, `'testclasses'`, `'macros'`, `'metadata'`, `'translations'`, `'dynpro'`, `'textelements'`, or `'all'`.<br>- Auto-Unlocks: The object lock is automatically released upon success.<br>- DDIC Creation: Automatically creates backend shells for non-existent Dictionary objects on push when aspect is `'metadata'`.<br>- Errors: Fails with TRANSPORT_REQUIRED if a task number is missing. Set `activate: true` to auto-activate. |
-| **`sap_syntax_quick_fix`** | Evaluates native SAP Syntax Quick Fixes for an offending source block.<br>- Evaluation: Pass object_uri, code, and finding_uri to evaluate available fixes.<br>- Extraction: Pass fix_index to retrieve the suggested replacement code snippet without mutating the backend. |
+| **`sap_fetch`** | Stages complete repository artifacts. Returns file_path, artifact hash/size/line count and bounded ABAP index; revision is the backend signature. Use sap_inspect_source for bounded local inspection. |
+| **`sap_inspect_source`** | Inspects staged text: ABAP block index, exact block, lines or literal search with context. Bounds output by lines and bytes; continue with page.next_offset, next_byte_offset and expected_sha256. |
+| **`sap_get_creation_template`** | Retrieves the structural creation template or XML skeleton for a specified SAP object type. |
+| **`sap_push`** | Pushes local workspace artifacts (source, metadata, translations, dynpro) to the SAP backend. Set activate=true to trigger activation after saving. |
+| **`sap_run_tests`** | Executes ABAP Unit (AUnit) tests for classes, programs, or packages and returns test results. |
+| **`sap_syntax_quick_fix`** | Retrieves or applies syntax quick-fix suggestions for ABAP compiler diagnostic messages. |
 
