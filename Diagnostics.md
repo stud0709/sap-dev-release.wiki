@@ -6,7 +6,7 @@ These tools and diagnostic subsystems enable the agent and developer to dive int
 
 | Tool Name | Description |
 | :--- | :--- |
-| **`sap_fetch_application_log`** | Fetches and decompresses SAP Application Logs (BALDAT/BALHDR). Provide either a specific log_handle OR filter by date/time/object to automatically resolve logs. |
+| **`sap_fetch_application_log`** | Fetches SAP Application Log headers and decoded messages. Select an exact log handle or number, or filter by object, subobject, external ID, user, or date/time. `max_logs` bounds the result. |
 | **`sap_decompress_blob`** | Decompresses SAP database BLOBs and cluster streams (e.g. from SOFFCONT1, REPOSRC, STXL, BALDAT) using SAP's proprietary LZC/LZH (DEFLATE with bit padding) compression format. |
 | **`sap_fetch_runtime_errors`** | Retrieves and parses ABAP Short Dumps (ST22). Returns recent crash summaries or detailed diagnostics including source extract and stack trace. |
 | **`sap_fetch_spool`** | Retrieves ABAP spool request metadata and formatted output lines with configurable windowing (line_offset, max_lines) and pagination. |
@@ -19,6 +19,10 @@ These tools and diagnostic subsystems enable the agent and developer to dive int
 ## Workspace Telemetry
 
 Use the Web Dashboard Diagnostics view or `sap_bridge_status(view: "diagnostics")` for health and recent activity. For focused local audit queries, use `sap_execute_local_sqlite` against the workspace's daemon, MCP, or ADT log tables. `sap_export_diagnostics` creates a sanitized JSON or Markdown copy when troubleshooting evidence needs to be shared. Inspect the exported copy before attaching it to an issue.
+
+For Application Log investigations, use `sap_fetch_application_log` with the narrowest known identity or filters. An empty result includes an explanatory `message`; populated logs expose the technical `message_type`, `message_class`, and `message_number` alongside resolved text when available. Query filters work across ADT data-preview systems that limit the length of each query line.
+
+Supply `transport_request` on every `sap_verify_transport` call. Omit object selectors for a request overview. To check one object within that request, add either its exact CTS `target`, for example `{"pgmid":"R3TR","object":"TABU","obj_name":"ZTBL_CONFIG"}`, or a staged `source_file_path` with a unique CTS mapping. `pgmid` is `R3TR` or `LIMU`; `object` is the four-character CTS recording code. The former `object_type` and `object_name` selectors are retired.
 
 ---
 

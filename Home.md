@@ -15,6 +15,7 @@ And then there is the "SAP Factor." Much like *Isla de Muerta* from *Pirates of 
 ## Available MCP Tools
 
 - [[Code Editing]]
+  - [[Dynamic ABAP Version Resolution|Dynamic-ABAP-Version-Resolution]]
 - [[Explorative Tools]]
 - [[SAP GUI Automation|SAP-GUI-Automation]]
   - [[Running SAP GUI for Java in VDI|Running-SAP-GUI-for-Java-in-VDI]]

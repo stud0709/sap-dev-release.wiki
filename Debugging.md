@@ -14,7 +14,7 @@ It supports debugging across **SAP GUI for Windows**, **SAP GUI for Java**, **HT
 | **`sap_debug_breakpoint`** | Sets, lists, or clears this connection's owned project breakpoints. |
 | **`sap_debug_attach`** | Attaches to this debugger project's controlled HTTP trigger. Provide trigger_uri; use the connection user. |
 | **`sap_debug_context`** | Retrieves current call stack, local variables, and system fields for an active debug session. |
-| **`sap_debug_step`** | Executes single-step debugging commands (step into, step over, step return, or continue) in an active session. |
+| **`sap_debug_step`** | Steps or continues an active session. Successful `detachDebugger` and `terminateDebuggee` actions retire the session and return `status: "session_closed"`. |
 | **`sap_debug_evaluate`** | Evaluates ABAP expressions, variables, or internal tables in an active debug session. |
 | **`sap_debug_cleanup`** | Terminates active SAP debugging sessions and deletes external breakpoints to prevent lock contention. |
 

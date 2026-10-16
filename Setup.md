@@ -163,6 +163,12 @@ To allow silent automation without modal confirmation dialogs:
 
 # 
 
+## 7. Workspace Code Checks
+
+Workspace initialization creates `abaplint.json` when missing and preserves existing files. Review its default error and warning rules, then customize naming, code style, and other checks for the workspace's Dev → Quali → Prod landscape. To regenerate current defaults, back up and remove the file, then restart the daemon or reopen that workspace dashboard. See [[Workspace lint and Cloudification|Code-Editing#workspace-lint-and-cloudification]] for rule severity and local source coverage.
+
+To add API policy, open the **Cloudification** dashboard, select the SAP release profile, enable **Cloudification API checks**, and click **Sync SAP dataset**. Cloudification can be switched off independently of workspace lint, ABAP Unit test-class discovery, and deep function-parameter validation. See [[check outcomes|Code-Editing#workspace-lint-and-cloudification]] and [[reviewing exceptions|Permissions#cloudification-reviews-and-exceptions]].
+
 ## Troubleshooting
 
 ### "An attempt was made to access a socket in a way forbidden by its access permissions" (Windows)

@@ -31,6 +31,21 @@ Before the agent can push code or activate changes, it must request write access
 
 ![Object Permissions](./images/object_permissions.png)
 
+## Cloudification Reviews and Exceptions
+
+The **Cloudification** tab manages optional API policy for the whole workspace landscape. Object write permissions and Cloudification exceptions are separate approvals; a push must satisfy both when applicable.
+
+1. Select the **SAP release profile** from the dropdown, enable **Cloudification API checks**, and click **Sync SAP dataset**. The sync action saves the selected settings and downloads the dataset. Use **Save settings** for later enable/disable changes.
+2. Inspect **Pending reviews** after a push returns `CLOUDIFICATION_REVIEW_REQUIRED`. The row identifies the package, source object, routine, API type/name, and current source line. **Approve exact** creates an exception for that scope.
+3. Review approved rules under **Exceptions**. **Add** opens a modal for a broader rule; **Remove** revokes an exception.
+4. After approval, ask the agent to retry the same staged push.
+
+An exception matches **package → source object → class method or FORM → API type and name**. For example, `ZAPP → CLAS:ZCL_APP → ZCL_APP=>RUN → CLASS_OR_INTERFACE:CL_GUI_FRONTEND_SERVICES` approves that API in the named method. The approval covers matching references regardless of usage kind and survives changes to line numbers. Renaming or moving the routine changes an exact scope. Each field accepts explicit `*` patterns; broader patterns also approve future matching references.
+
+The policy covers API references identified by local analysis, including tables, CDS sources, functions, classes, and interfaces. Existing disallowed usage in the stored baseline remains a warning; newly introduced disallowed usage requires review. Removing an exception subjects future introductions to review while existing baseline uses continue to warn. References missing from the selected dataset are **unverified**, rather than assumed to be unreleased.
+
+Turning Cloudification off leaves workspace abaplint rules, ABAP Unit test-class discovery, and function-parameter validation enabled. See [[Workspace lint and Cloudification|Code-Editing#workspace-lint-and-cloudification]] for check outcomes and source coverage.
+
 ## SAP GUI Guard (Pending Customizing, Table Maintenance & Transactions)
 
 Before the agent can modify customizing views, edit tables via SM30/SM34, or execute general SAP transaction codes, it must request permissions. These requests appear in the **SAP GUI Guard** queue in the Web Dashboard.
