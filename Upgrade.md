@@ -10,6 +10,17 @@ For a clean installation, stop the bridge, move the existing `sap-dev` skill dir
 
 ---
 
+## Manual update when auto-update fails
+
+If auto-update fails or reports `UPDATE_STATUS_INVALID`, update manually. An older installed dashboard may require this procedure to install the updater correction in v1.1733:
+
+1. Stop SAP-Bridge before replacing files.
+2. Back up the existing `sap-dev` skill directory outside the active skills directory, preserving user-owned files.
+3. Extract the new release ZIP into the active skills directory.
+4. Restart SAP-Bridge from the same workspace, refresh the dashboard, and verify the intended version before retiring the backup. Preserve workspace credentials, settings, and databases; review user-owned files before restoring them from the backup.
+
+An installed updater runs its current code while downloading a newer release. Downloading a corrected version alone does not repair an older dashboard's confirmation flow.
+
 ## 1. ABAP Reference Files Upgrade
 
 This section displays a checklist of all core ABAP reference files (such as unified object handlers, RPC proxy classes, and navigation utilities) required to support advanced agent operations.
