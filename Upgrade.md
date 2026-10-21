@@ -27,6 +27,16 @@ The encrypted credential vault and workspace settings now live in the workspace'
 
 Dashboard login, lock, and credential recovery apply to the selected workspace. Unlock each workspace through its own dashboard. Use normal software and database migrations to retain credentials and history. **Fresh Reinstall Database** clears credentials, connection and authentication settings, findings, runs, and version history, then returns that workspace to setup. Its confirmation requires `RESET`; the completed operation reports a database backup filename. Treat that backup as private workspace data.
 
+## Software and tunnel updates in v1.1763
+
+Software updates resolve the shared skill installation even when its master directory has a custom name or is reached through a Windows junction. Obsolete-file confirmation supports Unicode file names and groups a wholly obsolete folder as a single entry marked **all contents**. Review that list before approving removal.
+
+If an update fails, the dashboard shows the failed stage, a technical reason, and available HTTP or operating-system codes, together with corrective guidance. Use those details to check connectivity, installation permissions, file locks, or bundle layout. Diagnostic messages expose technical categories while keeping raw credentials and authenticated URLs private. The installed updater handles the download; use the manual update procedure above if an older installation cannot complete the update.
+
+Install the complete v1.1763 package and synchronize its bundled `ZCL_SAP_DEV_TUNNEL` reference through **Upgrade**. The tunnel correction preserves native request query parameters separately from request bodies, including lock, save, and unlock operations. Reconnect the tunnel browser after deploying and activating the matching reference.
+
+This release retains the v1.1762 workspace storage behavior. Workspaces used with unreleased development builds require a separate compatibility review; this package does not repair incompatible development-workspace storage. Preserve a private backup and request recovery guidance if initialization fails. **Fresh Reinstall Database** clears credentials and history.
+
 ## 1. ABAP Reference Files Upgrade
 
 This section displays a checklist of all core ABAP reference files (such as unified object handlers, RPC proxy classes, and navigation utilities) required to support advanced agent operations.

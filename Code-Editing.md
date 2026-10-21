@@ -18,7 +18,7 @@ This set of tools enables the agent to effectively edit and syntax-check ABAP so
 | Tool Name | Description |
 | :--- | :--- |
 | **`sap_activate_object`** | Activates inactive ABAP development objects in the SAP backend and returns syntax or activation messages. |
-| **`sap_check_syntax`** | Runs a native ADT syntax check matching Eclipse engine logic to validate ABAP code without saving. |
+| **`sap_check_syntax`** | Runs a native ADT syntax check matching Eclipse engine logic to validate ABAP or native DDIC DDL source without saving. |
 | **`sap_diff_versions`** | Computes unified diffs between revisions of an ABAP object (local draft vs. active, or between historical version numbers). |
 | **`sap_fetch_inactive_objects`** | Fetches the list of all inactive objects currently held by the authenticated user from the SAP backend. |
 | **`sap_fetch`** | Stages complete repository artifacts. Its schema lists supported aspects and when an aspect can be inferred from a source path. Returns file_path, artifact hash/size/line count and bounded ABAP index; revision is the backend signature. Use sap_inspect_source for bounded local inspection. |
