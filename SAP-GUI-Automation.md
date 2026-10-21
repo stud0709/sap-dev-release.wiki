@@ -30,6 +30,14 @@ The `sap-dev` AI skill includes a dedicated presentation-layer automation engine
 
 ## Setup & Prerequisites
 
+### Execution evidence and recovery
+
+Read `execution` on `sap_gui_action` and `sap_gui_execute_sequence` responses, including MCP errors. `effect_certainty: "not_attempted"` establishes that no native effect was attempted; `unknown` requires reconciliation. Ordered `effects` distinguish verified control assignments, attempted dispatch, and native method return. Sequence evidence retains `completed_steps` and each effect's original one-based `step`.
+
+`success` and `COMPLETED` describe execution; `application_result` remains `unverified` until fresh technical evidence establishes the intended application result. A dispatch can take effect before a later timeout or error. Follow `retry_directive: "inspect_before_retry"` by inspecting the current state before repeating a request. Optional `capture_error` reports an unavailable screenshot or capture separately from the primary execution outcome. For trace activation, establish the target and off-state check beforehand and complete the approved recovery plan if the outcome is uncertain.
+
+### Installation
+
 For detailed setup instructions, Java runtime requirements (JDK/JRE 17+), and SAP GUI for Java preferences configuration, see the [Setup Guide](Setup#6-setting-up-sap-gui-for-java-automation-optional).
 
 For automating SAP GUI for Java running inside remote desktops, Citrix, or Windows Virtual Desktop (AVD), see the dedicated guide:  

@@ -1,129 +1,65 @@
 # Debugging Tools & Workflows
 
-The `sap-dev` AI skill provides comprehensive ABAP debugging capabilities built on the native **SAP ADT HTTP debugger engine** (`/sap/bc/adt/debugger/*`).
-
-It supports debugging across **SAP GUI for Windows**, **SAP GUI for Java**, **HTTP / OData / Fiori APIs**, **RFC Function Modules**, and **Background Tasks**.
-
----
+Use the native SAP ADT debugger tools for Execution-Guard-authorized scratchpad routines and controlled HTTP requests as the connected SAP user. The runtime binds the trigger, external breakpoints, and listener to that connection's private debugger project. Include the initialized workspace's absolute `workspace_dir` and the selected `system_alias` in every call.
 
 ## Available MCP Tools
 
-| Tool Name | Lifecycle Stage | Description |
-| :--- | :--- | :--- |
-| **`sap_debug_trace`** | Recommended: One-shot debug trace. Sets a breakpoint, fires an asynchronous HTTP trigger, steps, evaluates SY & variables, and auto-detaches cleanly in a single call. |
+| Tool Name | Description |
+| :--- | :--- |
+| **`sap_debug_trace`** | One-shot debug trace with an Execution-Guard-authorized scratchpad or controlled HTTP trigger. Captures stack and variables, optionally steps, and cleans up owned debugger resources. |
 | **`sap_debug_breakpoint`** | Sets, lists, or clears this connection's owned project breakpoints. |
-| **`sap_debug_attach`** | Attaches to this debugger project's controlled HTTP trigger. Provide trigger_uri; use the connection user. |
+| **`sap_debug_attach`** | Attaches to an Execution-Guard-authorized scratchpad or controlled HTTP trigger in this connection's debugger project. Supply scratchpad_params or trigger_uri. |
 | **`sap_debug_context`** | Retrieves current call stack, local variables, and system fields for an active debug session. |
-| **`sap_debug_step`** | Steps or continues an active session. Successful `detachDebugger` and `terminateDebuggee` actions retire the session and return `status: "session_closed"`. |
+| **`sap_debug_step`** | Steps or continues an active session. Successful terminal actions retire the session and return `status: "session_closed"`. |
 | **`sap_debug_evaluate`** | Evaluates ABAP expressions, variables, or internal tables in an active debug session. |
-| **`sap_debug_cleanup`** | Terminates active SAP debugging sessions and deletes external breakpoints to prevent lock contention. |
+| **`sap_debug_cleanup`** | Cleans up selected owned debugger sessions and external breakpoints; complete-scope cleanup also retires the owned listener. |
 
----
+## Supported triggers and prerequisites
 
-## 🚀 Debugging Tracks
+Fetch fresh active source with `sap_fetch(for_editing: false)` before choosing a breakpoint. For scratchpad routines, request `aspect: "implementations"` on `ZCL_SAP_DEV_RPC_EXT` and use an executable line from the returned local implementations source.
 
-### Track A: One-Shot Request Trace (`sap_debug_trace`) [RECOMMENDED]
+Select exactly one trigger form:
 
-For 95% of API, OData, or backend debugging needs, use `sap_debug_trace`. It executes the entire lifecycle (set breakpoint $\rightarrow$ fire request $\rightarrow$ catch session $\rightarrow$ step $\rightarrow$ evaluate variables $\rightarrow$ auto-detach $\rightarrow$ wipe breakpoints) in **a single tool call**:
+- `scratchpad_params` invokes the activated `EXECUTE_SCRATCHPAD` routine through the same Execution Guard as `sap_execute_ext_method`. The runtime resolves the connection's configured service path. Bundled actions are `HELLO_WORLD` and `CALC`, using exact uppercase names.
+- For another authorized HTTP reproduction, supply `trigger_request` to `sap_debug_trace`, or `trigger_uri` and optional HTTP fields to `sap_debug_attach`. The reproduced operation retains its API and object guard requirements; authorize any business-data effects as part of that reproduction.
+
+Omit `user` or supply the connected SAP username. A different user returns `DEBUGGER_PROJECT_USER_UNSUPPORTED`. A missing trigger returns `DEBUGGER_CONTROLLED_TRIGGER_REQUIRED`. Direct RPC URLs return `FORBIDDEN_RPC`; use the guarded scratchpad trigger for those routines.
+
+Confirm the connected tool schema exposes `scratchpad_params` before using that form. A missing parameter calls for a complete skill/runtime update and the matching bundled ABAP reference upgrade through [[Upgrade]]. Resolve `DEBUGGER_PROJECT_LISTENER_UNSUPPORTED` against the selected backend before retrying. Preserve other developers' listeners and debugging settings.
+
+## Track A: One-Shot Request Trace (`sap_debug_trace`)
+
+Supply one breakpoint target (`line`, `statement`, `exception`, or `message`), one trigger, and optional watch variables. This example traces the guarded scratchpad; replace the URI and line with the executable location from the fresh implementations fetch:
 
 ```json
 {
   "line": {
-    "class": "CL_ADT_MESSAGE_CLASS_API",
-    "line": 225
+    "uri": "/sap/bc/adt/oo/classes/zcl_sap_dev_rpc_ext/includes/implementations",
+    "line": 42
   },
-  "trigger_request": {
-    "uri": "/sap/bc/adt/messageclass?corrNr=A4HK900151",
-    "method": "POST",
-    "body": "<?xml version=\"1.0\"...?>"
-  },
-  "watch_variables": ["LV_SUBRC", "LV_OBJECT_NAME"],
+  "scratchpad_params": {"action": "HELLO_WORLD", "name": "World"},
+  "watch_variables": ["SY-SUBRC"],
   "auto_step_count": 2
 }
 ```
 
----
+Inspect structured status and `cleanup_applied` after the call. Captured variables establish the observed execution state; cleanup needs its own confirmed result. For `CALC`, supply optional `amount` and `rate`; omitted or zero inputs use 100 and 19, and `total` is their product.
 
-### Track B: Interactive API & RFC Stepping
+## Track B: Interactive Stepping
 
-When deep multi-step exploration or variable drilling is required:
+1. Set a breakpoint with `sap_debug_breakpoint(action: "set")`, using one fresh-source line, statement, exception, or message target.
+2. Call `sap_debug_attach` with `scratchpad_params` or an authorized controlled HTTP `trigger_uri` and a bounded `timeout_seconds`. Retain the returned `session_id`.
+3. Inspect with `sap_debug_context` and `sap_debug_evaluate`. Step with `stepInto`, `stepOver`, `stepReturn`, or `stepContinue`. Successful `detachDebugger` and `terminateDebuggee` actions return `status: "session_closed"` after retiring the selected session.
+4. Run `sap_debug_cleanup` for the intended owned resources and inspect its confirmed outcomes.
 
-1. **Set Breakpoint**:
-   ```json
-   sap_debug_breakpoint(action: "set", line: {class: "CL_MY_CLASS", line: 42})
-   ```
-2. **Attach Listener**:
-   ```json
-   sap_debug_attach(trigger_uri: "/sap/opu/odata/sap/ZSERVICE_SRV/EntitySet", timeout_seconds: 30)
-   ```
-3. **Step & Inspect**:
-   - `sap_debug_step(action: "stepOver")`
-   - `sap_debug_evaluate(parent_id: "LT_CUSTOMERS")`
-4. **Cleanup**:
-   - `sap_debug_cleanup()`
+### Owned inventory and recovery
 
----
+`sap_debug_breakpoint(action: "list")` returns the connection's owned inventory. `provenance: "sap_dev_owner"` and `completeness: "owner_only"` identify that scope. An empty owned inventory establishes only the absence of acknowledged resources in that scope.
 
-### Track C: Agent-Assisted SAP GUI Debugging (Windows & Java GUI)
+Cleanup with `session_id` selects that session; `breakpoint_uri` selects owned breakpoints at that exact URI. Both selectors combine those targets. Omitting both selects the connection's complete owned scope and retires its listener. Selective cleanup preserves unselected sessions, breakpoints, and the listener. Preserve recovery evidence and obtain developer assistance when `confirmation` remains unresolved or native cleanup fails.
 
-When debugging interactive transactions, classic Dynpro screens, or reports executed in **SAP GUI for Windows** or **SAP GUI for Java**:
+## Track C: Agent-Assisted SAP GUI Debugging (Windows & Java GUI)
 
-```mermaid
-sequenceDiagram
-    autonumber
-    actor User as Developer (SAP GUI)
-    participant Bridge as sap-bridge (MCP)
-    participant SAP as SAP Backend (Kernel)
+For a GUI-, RFC-, or batch-only reproduction, have the developer perform the investigation in their SAP debugger or capture source, dump, and diagnostic evidence for analysis. The MCP debugger accepts the supported scratchpad and controlled HTTP triggers above. GUI/program triggers return `DEBUGGER_GUI_PROJECT_BINDING_UNSUPPORTED`; attachment requires a supported trigger.
 
-    Note over User,SAP: One-Time Setup: Enable External Debugging in SE38 Settings
-    Bridge->>SAP: sap_debug_breakpoint(set line 12 for User)
-    Bridge->>SAP: sap_debug_attach(starts long-poll listener)
-    User->>SAP: Enter /H_REFRESH_EXT_BPS in GUI command field
-    SAP-->>User: "External breakpoints loaded, debugging activated"
-    User->>SAP: Press F8 (Execute ZREPORT)
-    SAP->>SAP: Work Process halts at Line 12
-    SAP->>Bridge: Notify debuggee session
-    Bridge->>SAP: Attach and fetch stack + variables
-    Bridge-->>User: Returns variable inspection to AI Agent
-    Bridge->>SAP: sap_debug_step(stepOver / detachDebugger)
-    SAP-->>User: Resumes execution in SAP GUI window
-```
-
-#### 1. One-Time SAP GUI Configuration
-1. Open transaction `SE38` or `SE80`.
-2. Navigate to menu: **Utilities** $\rightarrow$ **Settings** $\rightarrow$ **ABAP Editor** $\rightarrow$ **Debugging**.
-3. Under **Debug External Requests (e.g. RFC, HTTP)**:
-   - Select the **User** radio button and verify your SAP username (e.g., `YDZHENYEYEV`).
-   - Keep **Current application server only** unchecked.
-4. Click the green checkmark ($\checkmark$) to save.
-
-#### 2. Synchronize External Breakpoints in SAP GUI
-Whenever new breakpoints are registered, load them into your active GUI session:
-- In the SAP GUI command box (top-left), enter:
-  ```text
-  /H_REFRESH_EXT_BPS
-  ```
-  and press **Enter**. The status bar confirms: *"External breakpoints loaded, debugging activated"*.
-- To explicitly re-bind your user session: `/H_REACTIVATE_EXTD_DBG KIND=USER USER=<SY-UNAME>`.
-
-#### 3. Automated Workflow (Agent-Driven)
-The agent can automate the entire listen $\rightarrow$ resynchronize $\rightarrow$ execute sequence in one call:
-```json
-sap_debug_attach(
-  system_alias: "TD1-100",
-  trigger_program: "ZPUZZLE_1X",
-  timeout_seconds: 60
-)
-```
-*`sap-bridge` will establish the listener, trigger GUI resynchronization in the attached session, and run SE38 $\rightarrow$ F8.*
-
-#### 4. Interactive Human-Assisted Workflow
-When executing transactions or clicking buttons manually:
-1. **Agent sets breakpoint**: `sap_debug_breakpoint(action: "set", line: {program: "ZREPORT", line: 12})`
-2. **Agent starts listener**: `sap_debug_attach(timeout_seconds: 120)`
-3. **Developer runs GUI action**: In SAP GUI, run `/H_REFRESH_EXT_BPS` and press **F8** (or click a dynpro button).
-4. **Agent inspects**: Work process halts; the agent receives current line, stack trace, and variable values.
-5. **Agent steps or resumes**:
-   - `sap_debug_step(action: "stepOver")`
-   - `sap_debug_step(action: "detachDebugger")` releases control back to your SAP GUI window.
-6. **Cleanup**: `sap_debug_cleanup()` ensures zero lingering backend locks.
+Use [[Diagnostics]] for developer-captured traces and disconnected-system evidence, and [[SAP GUI Automation|SAP-GUI-Automation]] for guarded GUI navigation and inspection. Preserve the developer's active debugger and existing settings.

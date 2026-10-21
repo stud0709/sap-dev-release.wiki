@@ -30,6 +30,8 @@ Use sap_search_customizing to discover SPRO hierarchy locations, search activiti
 ### Phase 2: Explore Context & Fetch Records
 Use sap_explore_customizing to retrieve complete DDIC table metadata, primary keys, check tables, domain fixed values, official IMG documentation, and existing sample records.
 
+Inspect `customizing_template_engine`, the starter `customizing_template`, and each joined text field's `bcset_writable` flag. Joined descriptions can be readable on a base-table target while requiring a concrete maintenance view for BC Set writes. Unsupported text fields return `CUSTOMIZING_TEXT_FIELD_NOT_WRITABLE` before activation, for scalar values and language maps alike. Preserve the intended description change and discover a view that projects that field; obtain approval for the verified target and engine. A dry-run validates supplied values and keys.
+
 ### Phase 3: Governance Authorization
 Submit targets via `sap_request_customizing_permissions` with the intended `GUI_AUTOMATION` or `BC_SET` engine. The user approves the target, engine scope, and CTS transport in the **Customizing Guard** tab of the Web Dashboard; the dashboard can grant All Engines when appropriate.
 

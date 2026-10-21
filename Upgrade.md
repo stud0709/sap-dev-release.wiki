@@ -21,11 +21,17 @@ If auto-update fails or reports `UPDATE_STATUS_INVALID`, update manually. An old
 
 An installed updater runs its current code while downloading a newer release. Downloading a corrected version alone does not repair an older dashboard's confirmation flow.
 
+## Workspace vault storage from v1.1762
+
+The encrypted credential vault and workspace settings now live in the workspace's `.sap_dev.db` database. On upgrade, an existing `.sap_credentials.json` is imported into empty vault storage and removed only after the saved data is verified. An existing database vault takes precedence over a different older credential file. Keep the database with its workspace when backing up or moving an installation; stop SAP-Bridge before making a filesystem backup, and retain the pre-upgrade credential file in that private backup when present.
+
+Dashboard login, lock, and credential recovery apply to the selected workspace. Unlock each workspace through its own dashboard. Use normal software and database migrations to retain credentials and history. **Fresh Reinstall Database** clears credentials, connection and authentication settings, findings, runs, and version history, then returns that workspace to setup. Its confirmation requires `RESET`; the completed operation reports a database backup filename. Treat that backup as private workspace data.
+
 ## 1. ABAP Reference Files Upgrade
 
 This section displays a checklist of all core ABAP reference files (such as unified object handlers, RPC proxy classes, and navigation utilities) required to support advanced agent operations.
 
-Install the skill package and synchronize the bundled backend reference set as one release. For v1.1732, use the supported Upgrade workflow before relying on the revised object lifecycle contracts. Custom direct subclasses of `ZCL_SAP_DEV_OBJECT_HDLR` declare `describe_lifecycle` and, for procedural operations, implement `execute_lifecycle`; see [[Extensibility]] for the current contract. Historical workspace routing rows remain preserved, while active custom object support comes from the activated backend declaration.
+Install the skill package and synchronize the bundled backend reference set as one release. For v1.1762, use the supported Upgrade workflow to install the matching RPC, scratchpad, and tunnel references before relying on the revised debugging and object workflows. Review local extension edits in the comparison view before selecting extension components. Custom direct subclasses of `ZCL_SAP_DEV_OBJECT_HDLR` declare `describe_lifecycle` and, for procedural operations, implement `execute_lifecycle`; see [[Extensibility]] for the current contract. Historical workspace routing rows remain preserved, while active custom object support comes from the activated backend declaration.
 
 ![ABAP Reference](./images/upgrade_ABAP.png)
 
@@ -92,4 +98,4 @@ At the bottom of the page, the **SQLite Database Status** card shows the health 
 
 * **DB Migrations Tracker**: Displays the current database schema version alongside the expected target version.
 * **Integrity Validation Checklist**: Validates the local activity, diagnostics, and version history storage needed by the current release.
-* **Fresh Reinstall Database**: Wipes and rebuilds the local SQLite database schema. This is highly useful for cleaning up diagnostic data or resolving local schema corruption, while leaving your secure credentials in `.sap_credentials.json` untouched.
+* **Fresh Reinstall Database**: Recreates workspace storage, including the encrypted vault. It clears credentials, connection and authentication settings, findings, runs, and version history, and returns the selected workspace to setup. The completed reset reports a private database backup filename. Use ordinary migrations when retaining workspace data is intended.

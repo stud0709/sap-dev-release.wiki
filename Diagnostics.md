@@ -2,6 +2,10 @@
 
 These tools and diagnostic subsystems enable the agent and developer to dive into details of log entries, runtime errors, and raw telemetry.
 
+For `sap_fetch_runtime_errors`, a feed entry advertising only GUI navigation returns its retained summary with `detail_status: "sap_gui_only"` and available `gui_uri`. This applies to `topmost: 1` and `full: true`; the response supplies summary evidence rather than a full dump. Ask the developer to inspect the GUI target when deeper details are needed. Supported HTTP detail representations remain available when advertised.
+
+Successful `sap_execute_request` response text remains intact as an authorized working artifact, inline or in spillover files. Diagnostic and reporting copies are sanitized separately. Generic response expiry preserves named working artifacts and nested exports under their owning workflows.
+
 ## Available MCP Tools
 
 | Tool Name | Description |

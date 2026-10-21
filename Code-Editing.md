@@ -59,7 +59,13 @@ Native source saves and activation verify backend readback before refreshing the
 
 Discover supported creation, fetch, push, and activation operations with `sap_get_supported_capabilities` before extending an object workflow. Create and maintain packages manually in SAP. See [[Extensibility]] for the activated backend lifecycle contract.
 
+Native table (`TABL/DT`) and structure (`TABL/DS`) source is staged as `<name>.tabl_dt.asddls` and `<name>.tabl_ds.asddls`. Use the returned source path for inspection, SAP syntax checks, and pushes; XML under `metadata/` describes repository metadata and creation shells. Preserve drafts from older `.tabl.xml` or `.tabl.abap` source paths, fetch the source again, and apply intended edits to the returned path. SAP's compiler validates this DDL; procedural ABAP lint and function-call analysis apply to ABAP source.
+
+Function-module and function-group include creation verifies the owning group and its package on the selected system before permission and transport selection. Keep the function-group identity separate from its inherited package when preparing a creation template.
+
 ## ABAP Unit verification
 
 Use `sap_run_tests` fields `passed` and `outcome` for automated verification. `passed` is true only for a `PASSED` outcome with at least one method result and no blocking method or higher-level alert. Other outcomes are `FAILED`, `NO_TESTS`, `ABORTED`, and `ERROR`; inspect alerts and spillovers even when method counters show no failures. Discovery that finds no tests returns `NO_UNIT_TESTS` before execution.
+
+Execution and the AUnit Permission Wizard share active-source declarations and native executable selections. Inspect `aunit_discovery` for source, evaluation, or capability failures. Select supported classes or methods with an explicit risk ceiling; a whole-object approval is a separate unchecked choice. HARMLESS declarations also require approval. Bound class approvals cover every advertised active source aspect, including main source, definitions, implementations, macros, and test classes. Renew older include-only approvals when prompted. Changed source revokes temporary grants; unavailable live evidence blocks execution while preserving the grant for recovery.
 

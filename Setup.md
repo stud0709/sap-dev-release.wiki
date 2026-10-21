@@ -2,7 +2,7 @@
 
 > **A Note on Updates**
 > 
-> The Dashboard Web UI now includes an automated **Upgrade Assistant** that checks database schema version state, lists applied/pending incremental schema upgrades, and offers a fresh database reinstallation path (which recreates the database schemas while preserving connection credentials in `.sap_credentials.json`).
+> The Dashboard Web UI includes an **Upgrade Assistant** that checks database migration health and synchronizes bundled ABAP reference components. **Fresh Reinstall Database** clears the workspace's credentials, connection and authentication settings, and stored history. Use the normal upgrade workflow to preserve workspace data; see [[Upgrade]] for migration and backup guidance.
 
 ## 0. Prerequisites
 
@@ -81,7 +81,7 @@ ln -s "<reference_location_of_the_skill>\sap-dev" "<your_workspace>\.agents\skil
 
 1. Ask your AI Agent for the Dashboard URL (the agent will run the `sap_bridge_status` MCP tool and provide you with the complete, clickable link containing your workspace's unique ID).
 2. Open that URL in your standard Web Browser.
-3. If this is your first time securely booting the Bridge, the Dashboard will check the prerequisites and automatically prompt you to establish your Master Password. This will generate `.sap_credentials.json` at the root of your workspace folder. The credentials, master password hash, and vault state are completely isolated per workspace context.
+3. On first setup, the Dashboard prompts you to establish your Master Password and initializes the encrypted workspace vault in the local `.sap_dev.db` database. Credentials, authentication settings, and lock state are isolated per workspace. Existing installations migrate their previous credential file during upgrade; see [[Upgrade#workspace-vault-storage-from-v11762|Workspace vault storage]].
 4. Once your Web UI encryption is initialized, you can add SAP system connections.
 
 ![Connection](./images/connection.png)
