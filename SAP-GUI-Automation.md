@@ -43,5 +43,5 @@ For detailed setup instructions, Java runtime requirements (JDK/JRE 17+), and SA
 For automating SAP GUI for Java running inside remote desktops, Citrix, or Windows Virtual Desktop (AVD), see the dedicated guide:  
 👉 **[[Running SAP GUI for Java in VDI|Running-SAP-GUI-for-Java-in-VDI]]**
 
-For step-by-step instructions on debugging interactive SAP GUI sessions (Windows and Java) using MCP breakpoints, see:  
+For collaborative debugging—where you reproduce a transaction in a prepared fresh SAP GUI session while the agent inspects and steps through ABAP—and automatic report debugging, see:
 👉 **[[Debugging Tools & Workflows|Debugging#track-c-agent-assisted-sap-gui-debugging-windows--java-gui]]**
