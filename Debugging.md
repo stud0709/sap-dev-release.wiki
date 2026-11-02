@@ -61,22 +61,23 @@ Cleanup with `session_id` selects that session; `breakpoint_uri` selects owned b
 
 ## Track C: Collaborative SAP GUI Debugging
 
-**Availability:** Use a coherent sap-dev version containing GUI report launch and prepared passive attachment, with matching bundled backend references. A connected tool schema without `trigger_program`, `trigger_gui` or `prepare_only` requires an upgrade before using these workflows.
+**Availability:** Use a coherent sap-dev version with prepared passive attachment and matching bundled backend references. User-led collaboration uses `sap_debug_attach(prepare_only: true)` and its returned binding. Optional automatic preparation and report execution additionally require the `trigger_gui` and `trigger_program` selectors.
 
-Ordinary SAP GUI sessions are supported over direct connections and configured encrypted tunnels. SAP Screen Personas debugging remains deferred. For automatic setup over a tunnel, pair both the browser tunnel and GUI agent to the same system/client connection. Backend readiness and GUI-agent readiness are separate: check `sap_bridge_status` and `sap_gui_status`.
+Ordinary SAP GUI sessions are supported over direct connections and configured encrypted tunnels. The collaborative baseline uses your existing native frontend, such as **SAP GUI for Windows**, and the agent's authorized ADT connection. The agent guides you through linking your session to its debugger project. SAP Screen Personas debugging remains deferred.
 
-Automatic session discovery, preparation and report launch use **SAP GUI for Java** through its bridge. For a supported native SAP GUI for Windows session, use the returned startup command under Manual session binding below; the user confirms the exact target session. `sap_gui_status` describes Java bridge sessions.
+SAP GUI for Java, GUI-agent pairing and automatic session discovery are optional conveniences. Backend readiness uses `sap_bridge_status`; `sap_gui_status` describes Java bridge sessions when that optional bridge is available.
 
 ### Collaborative transaction debugging: you reproduce, the agent debugs
 
 You can operate the business transaction while the agent handles breakpoints, inspection and stepping:
 
 1. Tell the agent the system, client, SAP username, transaction and the action to investigate. Agree on any business-data changes before reproducing them.
-2. Open a **fresh SAP GUI for Java session**, logged on as the intended target user. The agent confirms its exact system/client/user/session with `sap_gui_status`; unrelated sessions stay untouched. Use the manual-binding path below for SAP GUI for Windows.
-3. The agent fetches fresh active source, sets the relevant breakpoint with the same target `user`, and prepares that session with `sap_debug_attach(prepare_only: true, trigger_gui: true, gui_session: <native session number>, user: "TARGET_USER")`. GUI Guard must authorize `SADT_START_TCODE` and its initial destination `SESS`.
-4. Wait for the agent to confirm that preparation returned `status: "listening"` and the expected GUI target. The agent starts a bounded, triggerless `sap_debug_attach` on the **same persistent MCP connection**, with the same target user, while you reproduce the transaction in that prepared session.
-5. When the breakpoint is reached, execution pauses. The agent can inspect the stack and variables, expand structures or tables, step through ABAP, and explain the findings. Coordinate further GUI actions with the agent while execution is paused.
-6. The agent continues or detaches as agreed, then calls `sap_debug_cleanup` for its owned scope and verifies the outcome. Your SAP GUI session remains open.
+2. Open a **fresh session in your SAP GUI**, such as SAP GUI for Windows, logged on as the intended target user. Confirm its system, client and username to the agent.
+3. The agent fetches fresh active source, sets the relevant breakpoint with the same target `user`, and calls `sap_debug_attach(prepare_only: true, user: "TARGET_USER")`.
+4. The agent gives you the exact startup command returned in `binding.gui_commands` and guides you to paste it into the fresh session's command field and press Enter. This links your session to the agent's private debugger project. Confirm that setup completed before starting the transaction.
+5. Coordinate reproduction with the agent. It starts a bounded, triggerless `sap_debug_attach` on the **same persistent MCP connection**, with the same target user, while you start the agreed transaction or report in that bound session.
+6. When the breakpoint is reached, execution pauses. The agent can inspect the stack and variables, expand structures or tables, step through ABAP, and explain the findings. Coordinate further GUI actions with the agent while execution is paused.
+7. The agent continues or detaches as agreed, then calls `sap_debug_cleanup` for its owned scope and verifies the outcome. Your SAP GUI session remains open.
 
 Use the same target `user` for breakpoints, preparation, attachment and cleanup. Coordinate who controls GUI input during each phase; the bridge provides no enforced human-input lock.
 
@@ -84,13 +85,21 @@ Prepare the session **before starting the execution to capture**. This workflow 
 
 For SAP GUI for Java, keep the native new debugger and source display closed. The agent performs debugging and source inspection through the ADT tools; you use the ordinary transaction screens.
 
-### Manual session binding
+### The startup command that links your session
 
-If you prefer to prepare the GUI yourself, the agent calls `sap_debug_attach(prepare_only: true, user: "TARGET_USER")` and provides the exact startup command returned in `binding.gui_commands`. Paste that command into the fresh session's command field before starting the transaction. Preserve both generated project identities and the separate target-user and ADT-login fields exactly. Keep this binding information inside the authorized working session.
+The agent supplies the complete command for your session; use that returned value. Its form is:
+
+```text
+/n*SADT_START_TCODE D_AIE_TCODE=SESS;D_TID=<project-ID>;D_IDE_ID=<project-ID>;D_REQUEST_USER=<target-user>;D_IDE_USER=<ADT-login>
+```
+
+Paste the returned command into the fresh session's command field before starting the transaction. Preserve both generated project identities and the separate target-user and ADT-login fields exactly. Keep this binding information inside the authorized working session. The agent guides setup and interprets any technical rejection before attempting attachment.
 
 The agent then waits with a triggerless attachment while you reproduce the transaction. A matching preparation and attachment use the same target user and persistent MCP connection.
 
-### Automatic report debugging
+### Optional Java bridge preparation and report debugging
+
+If you choose automation and have a Java bridge, the agent can identify a fresh target session with `sap_gui_status` and prepare it with `sap_debug_attach(prepare_only: true, trigger_gui: true, gui_session: <native session number>, user: "TARGET_USER")`. GUI Guard must authorize `SADT_START_TCODE` and `SESS`. Continue with the same coordinated reproduction and triggerless attachment. For automatic setup over a tunnel, pair both the browser tunnel and GUI agent to the same system/client connection.
 
 After selecting the fresh session and setting a breakpoint, the agent can call `sap_debug_attach(trigger_program: "ZREPORT", gui_session: <native session number>, user: "TARGET_USER")`. This prepares the private binding and executes the report through SE38. GUI Guard must authorize `SADT_START_TCODE` and `SE38`; authorize the report's own effects separately. The agent inspects and steps with the standard debugger tools, then cleans up its owned scope.
 
