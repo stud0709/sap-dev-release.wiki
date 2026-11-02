@@ -10,7 +10,7 @@ The lookup depends on backend support. Older systems may lack it; SAP still acce
 
 ## Syntax validation for existing objects
 
-`sap_check_syntax` sends the staged source to SAP's native ADT compiler using the target object and, where needed, its parent container. SAP checks the source in the backend language and Dictionary context. Workspace lint runs first, and configured rule errors are returned before the SAP syntax request.
+`sap_check_syntax` sends the staged source to SAP's native ADT compiler using the target object and, where needed, its parent container. SAP checks the source in the backend language and Dictionary context. When **Enable Local Lint** is enabled, configured Error findings on added or replaced lines are returned before the SAP syntax request; without a stored backend baseline, all current lines are checked. Disabling lint preserves native SAP validation and the other independent checks.
 
 ABAP Unit test-class discovery and deep `CALL FUNCTION` parameter validation remain enabled independently of Cloudification. Function-call checks compare supplied parameters and their directions with SAP signatures. SAP syntax checking and ATC provide the authoritative backend validation.
 

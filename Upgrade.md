@@ -1,6 +1,6 @@
 # Upgrade Assistant
 
-The **Upgrade** tab in the `sap-bridge` Web Dashboard is a central command hub for synchronizing ABAP reference components, managing transport requests, and tracking local SQLite database migration health.
+The **System** tab in the `sap-bridge` Web Dashboard provides ABAP reference upgrades, SICF endpoint setup, transport selection and workspace database migration status.
 
 ## Skill package upgrades from v1.1602
 
@@ -35,13 +35,25 @@ If an update fails, the dashboard shows the failed stage, a technical reason, an
 
 Install the complete v1.1763 package and synchronize its bundled `ZCL_SAP_DEV_TUNNEL` reference through **Upgrade**. The tunnel correction preserves native request query parameters separately from request bodies, including lock, save, and unlock operations. Reconnect the tunnel browser after deploying and activating the matching reference.
 
-This release retains the v1.1762 workspace storage behavior. Workspaces used with unreleased development builds require a separate compatibility review; this package does not repair incompatible development-workspace storage. Preserve a private backup and request recovery guidance if initialization fails. **Fresh Reinstall Database** clears credentials and history.
+The v1.1763 package retained the v1.1762 workspace storage behavior and required a separate compatibility review for incompatible development-workspace storage. Current releases include the later correction for the two known historical storage layouts. Preserve a private backup and request recovery guidance if initialization fails. **Fresh Reinstall Database** clears credentials and history.
+
+## Current software updates
+
+The dashboard displays the latest stable release separately from an available preview. Choose the stable update for the published production channel. A preview update is an explicit separate choice and its confirmation identifies it as a pre-release. Install the complete skill package, refresh the dashboard and synchronize its matching bundled ABAP references through **Upgrade**.
+
+## Automatic workspace preparation
+
+After installing the current update, unlock each workspace through its dashboard. The bridge applies pending workspace conversions before native operations resume and shows preparation progress. A workspace already at the release's target version skips conversion.
+
+Preparation verifies backups of affected originals under `.sap-dev/migration-backup/<run>/` before moving them. `migration-backup.json` records the original and backup paths, digests and sizes. Unresolved identities and competing drafts are preserved for review; `migration-review.json` identifies the preserved files and technical review reasons. Existing canonical files remain unchanged, and source history stays associated with the preserved artifacts.
+
+The workspace version advances after conversion and preservation checks succeed. Interrupted preparation resumes its recorded plan on a later unlock. If preparation fails, retain its backups and partial progress, resolve the reported technical cause, then unlock again. Review preserved drafts and merge intended edits into freshly fetched artifacts using the current exact paths.
 
 ## 1. ABAP Reference Files Upgrade
 
 This section displays a checklist of all core ABAP reference files (such as unified object handlers, RPC proxy classes, and navigation utilities) required to support advanced agent operations.
 
-Install the skill package and synchronize the bundled backend reference set as one release. For v1.1762, use the supported Upgrade workflow to install the matching RPC, scratchpad, and tunnel references before relying on the revised debugging and object workflows. Review local extension edits in the comparison view before selecting extension components. Custom direct subclasses of `ZCL_SAP_DEV_OBJECT_HDLR` declare `describe_lifecycle` and, for procedural operations, implement `execute_lifecycle`; see [[Extensibility]] for the current contract. Historical workspace routing rows remain preserved, while active custom object support comes from the activated backend declaration.
+Install the skill package and synchronize the bundled backend reference set as one release. Use **System → ABAP Reference Files** to install the matching RPC, scratchpad and tunnel references before relying on revised debugging and object workflows. Deployment checks native creation and activation support, prepares required inactive companions and verifies backend source state. Review local extension edits in the comparison view before selecting extension components. Custom direct subclasses of `ZCL_SAP_DEV_OBJECT_HDLR` declare `describe_lifecycle` and, for procedural operations, implement `execute_lifecycle`; see [[Extensibility]] for the current contract. Historical workspace routing rows remain preserved, while active custom object support comes from the activated backend declaration.
 
 ![ABAP Reference](./images/upgrade_ABAP.png)
 
@@ -81,6 +93,29 @@ A more general check is performed by the connection dashboard. It will show you 
 
 ---
 
+### Create SICF endpoints
+
+Under **System → ABAP Reference Files**, select the target connection and run **Check Status**. A **SICF** button appears in the **Actions** column of the corresponding handler's main class row:
+
+| Endpoint | Reference row | Default service path | Connection setting |
+| :--- | :--- | :--- | :--- |
+| Agent RPC | `zcl_sap_dev_rpc_ext.clas.abap` | `/sap/bc/zsapdevrpc` | **Agent RPC Path** |
+| Tunnel | `zcl_sap_dev_tunnel.clas.abap` | `/sap/bc/zsapdevtunnel` | **Agent Tunnel Path** |
+
+The button requires a positively verified active handler class and is hidden when the configured endpoint is already active. Quality and Production connections remain blocked for setup. Use an eligible Development, Sandbox or Test connection with native SAP change authorization, the current bundled references, and an existing parent service path under `default_host`. Setup uses the native ADT connection, so the RPC endpoint itself can be absent during its initial creation.
+
+1. Click **SICF** beside the desired class. The dialog fixes the endpoint kind and starts with that connection's configured path, or the default above.
+2. Enter the complete **Service path** beneath an existing parent and select the **Package**. Each service-name segment supports up to 15 letters, digits, underscores or hyphens. [SICF service names are case-insensitive](https://userapps.support.sap.com/sap/support/knowledge/en/3108821); lowercase URL paths provide a consistent convention.
+3. For a transportable package, use the shared **truck** picker to select an open transport request or task. With `$TMP`, the transport field is hidden and cleared. An existing endpoint retains its package and valid SAP transport assignment; reassignment is unavailable. These rules also apply to transport selection for reference-file deployment. A CTS task intended for another client must be handled through its intended client connection while retaining the assignment.
+4. Choose **Create & Activate**. Setup binds the expected handler, activates the exact endpoint and verifies its state. An existing endpoint with a different handler is reported as a conflict. Inactive ancestors require explicit activation in SAP before setup can finish.
+5. After verified setup, the path is saved to the corresponding setting under **Connections → Agent Settings**, and the action disappears for the active configured endpoint. If the endpoint became ready while the dialog was open, setup verifies it before saving the path without recreating it.
+
+A user's authenticated dashboard submission supplies consent for that action. Agent-initiated creation or changes still require Object Guard approval. Both workflows retain SAP authorization, system-role restrictions and CTS checks; see [[Permissions]].
+
+If setup fails, expand **Technical details** to inspect the failed stage and any cleanup diagnostics. The endpoint may already have been created even when the operation could not be verified. Refresh **Check Status** and inspect the endpoint before retrying. A failure leaves the connection path unchanged; `endpoint_ready_settings_failed` means the endpoint is ready but its setting could not be saved. An `endpoint_ready_cleanup_failed` result requires reviewing the launcher cleanup before retrying.
+
+For a remote-only system with no existing direct ADT connection, first establish the tunnel inside the remote SAP session using the [[remote-only bootstrap|Connecting-to-Remote-SAP-Sessions#remote-only-bootstrap]] procedure.
+
 ## 2. Managed ABAP Reference Objects & Landscape Strategy
 
 The Upgrade Assistant synchronizes the following reference components embedded directly inside the `sap-bridge` binary:
@@ -90,13 +125,14 @@ The Upgrade Assistant synchronizes the following reference components embedded d
 | **`ZCL_SAP_DEV_RPC`** | `CLAS` | `zcl_sap_dev_rpc.clas.abap`<br>`*.locals_def.abap`<br>`*.locals_imp.abap` | **Core Agent RPC Gateway**: Implements `IF_HTTP_EXTENSION` to serve the ICF endpoint (`/sap/bc/zsapdevrpc`). Dispatches non-ADT commands such as dynamic SQL queries (`sap_execute_sql`), schema lookups, and extension methods. | **Transportable (DEV $\rightarrow$ Q $\rightarrow$ P)**<br>Deploy to a transportable package if read-only queries, diagnostics, or test executions are required across landscapes. |
 | **`ZCL_SAP_DEV_RPC_EXT`** | `CLAS` | `zcl_sap_dev_rpc_ext.clas.abap`<br>`*.locals_def.abap`<br>`*.locals_imp.abap` | **Custom RPC Extension Class**: Subclasses `ZCL_SAP_DEV_RPC` and serves as the actual handler class configured on the SICF node. Hosts custom RPC extension methods (`sap_execute_ext_method`). | **Transportable (DEV $\rightarrow$ Q $\rightarrow$ P)**<br>Follows `ZCL_SAP_DEV_RPC`. Protected in the Upgrade Assistant against accidental bulk overwrites. |
 | **`ZCL_SAP_DEV_OBJECT_HDLR`** | `CLAS` | `zcl_sap_dev_object_hdlr.clas.abap` | **Object Lifecycle Base**: Defines `describe_lifecycle` and `execute_lifecycle` for explicit custom object declarations and supported operations. | **Transportable (DEV $\rightarrow$ Q $\rightarrow$ P)**<br>Required dependency of `ZCL_SAP_DEV_RPC`. |
-| **`ZCL_SAP_DEV_DEV_HELPER`** | `CLAS` | `zcl_sap_dev_dev_helper.clas.abap`<br>`*.locals_def.abap`<br>`*.locals_imp.abap` | **Development Write Helper**: Dispatches all mutating backend operations (source/metadata push, transaction code creation, text pool translations, dynpro screens, CUA statuses). | ⛔ **STRICTLY DEV-ONLY (`$TMP`)**<br>**NEVER transport to Q or P.** Keeping this class in `$TMP` strictly on DEV ensures that mutating/writing capabilities are structurally impossible in test and production environments. |
+| **`ZCL_SAP_DEV_DEV_HELPER`** | `CLAS` | `zcl_sap_dev_dev_helper.clas.abap`<br>`*.locals_def.abap`<br>`*.locals_imp.abap` | **Development Write Helper**: Supports backend changes, including source/metadata saves, SICF service setup, transaction code creation, translations and screen maintenance. | **Local `$TMP` on eligible Development, Sandbox or Test connections.** Keep it outside transports to Quality or Production. |
+| **`Z_SAP_DEV_SICF_SETUP`** | `PROG` | `z_sap_dev_sicf_setup.prog.abap` | **SICF Endpoint Setup Launcher**: Enables the dashboard to create and activate RPC and tunnel endpoints before RPC connectivity is available. | **Local `$TMP` on eligible Development, Sandbox or Test connections.** Keep it outside transports to Quality or Production, together with the development write helper. |
 | **`ZCL_SAP_DEV_TUNNEL`** | `CLAS` | `zcl_sap_dev_tunnel.clas.abap` | **Nostr Relay Tunnel Gateway**: HTTP extension class serving an embedded single-page application for Nostr WebSocket tunneling when operating behind strict corporate firewalls. | **Transportable (DEV $\rightarrow$ Q $\rightarrow$ P)**<br>Can be assigned to a transportable package if tunnel access is required in staging environments, or kept in `$TMP`. |
 | **`Z_NAVIGATE_TO_LINE`** | `PROG` | `z_navigate_to_line.prog.abap` | **WebGUI Deep-Link Helper**: Executable report bound to transaction `Z_SAP_DEV_NAV`. Enables deep-linking from the Web UI directly into SAP WebGUI at a specific source line. | **Transportable (DEV $\rightarrow$ Q $\rightarrow$ P)**<br>Can be transported if WebGUI deep-linking is used across test systems, or kept in `$TMP`. |
 
 > [!IMPORTANT]
 > **Landscape Transport Rule**:
-> The only object that must **never** be transported to Quality (Q) or Production (P) is **`ZCL_SAP_DEV_DEV_HELPER`**. It must always reside in package `$TMP` on the development system. All other objects can be assigned to a transportable package and moved across the transport landscape as needed.
+> Keep **`ZCL_SAP_DEV_DEV_HELPER`** and **`Z_SAP_DEV_SICF_SETUP`** local in `$TMP` on eligible development connections and outside transports to Quality or Production. The read-only proxy classes, tunnel class and navigation helper can use transportable packages where required.
 
 ---
 

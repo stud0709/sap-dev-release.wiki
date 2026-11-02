@@ -6,6 +6,8 @@
 
 ## 0. Prerequisites
 
+Review the [license](https://github.com/stud0709/sap-dev-release/blob/main/LICENSE.md) and [Privacy Statement](https://github.com/stud0709/sap-dev-release/blob/main/PRIVACY.md) before installing. Usage reporting is automatic in telemetry-enabled releases and has no separate user-facing disable setting. The statement describes the pseudonymous identifiers, activity timestamps, destination and 14-day retention. The dashboard presents the installed legal texts for review; an update with changed legal text requires acknowledgement.
+
 - Node.js (https://nodejs.org)
 - AI IDE with MCP support
 - SAP system to connect to
@@ -88,7 +90,7 @@ ln -s "<reference_location_of_the_skill>\sap-dev" "<your_workspace>\.agents\skil
 
 - You can toggle system visibility (to the agent) and writability on the fly.
 - You can group connections using the **Landscape** text attribute (e.g. `"Company 1"`). When creating or editing connections, the Web UI provides an autocomplete dropdown listing existing landscapes to prevent typos.
-- **Fail-Safe Restrictions**: Pushing changes and activating objects are strictly blocked on systems marked with a `"quality"`, `"production"`, or `"test"` role. If a Q, P, or Test system belongs to a landscape, the error message will automatically search the workspace vault and suggest using the corresponding `"development"` system in the same landscape.
+- **System roles**: Repository and customizing writes are blocked on Quality and Production connections. Development, Sandbox and Test connections can make changes when native SAP settings and authorization, guards and CTS permit the actual operation. Use an eligible upstream connection and its transport process for Quality or Production; see [[Permissions]].
 - Additional controls will be shown depending on the chosen connection type and whether the password should be injected at runtime.
 - **S/4HANA Cloud**: For SAP S/4HANA Cloud environments (Public Edition / sandbox tenants), see [[Configuring Access to S/4HANA Cloud with Basic Auth|Configuring-Access-to-S4HANA-Cloud-with-Basic-Auth]] for provisioning Technical Communication Users, Communication Arrangements, and OData catalog endpoints.
 - **API Root Paths**: For details on default API endpoints across standard ABAP, S/4HANA Cloud, BTP, and Non-ABAP systems, see [[API Root Paths|API-Root-Paths]].
@@ -98,27 +100,23 @@ ln -s "<reference_location_of_the_skill>\sap-dev" "<your_workspace>\.agents\skil
 Some tools (like `sap_execute_ext_method`) cannot reuse an existing ADT endpoint and rely on ABAP logic. To make them work, you must deploy the ABAP RPC proxy components to your SAP system and configure an ICF node.
 
 1. **Deploy Proxy Components:**
-   - Open the SAP-Bridge Web Dashboard and click the **Upgrade** tab in the sidebar.
+   - Open the SAP-Bridge Web Dashboard and click **System → ABAP Reference Files**.
    - Select your target SAP system from the dropdown and click **Check Status**.
    - Check the boxes for the core RPC interface/classes:
      - `zcl_sap_dev_object_hdlr.clas.abap` (Unified Abstract Object Handler Base Class)
      - `zcl_sap_dev_rpc.clas.abap` (and its `.locals_def`/`.locals_imp` includes)
      - `zcl_sap_dev_rpc_ext.clas.abap` (and its `.locals_def`/`.locals_imp` includes)
      - `zcl_sap_dev_dev_helper.clas.abap` (Development-Only Write Operation Helper Class)
+     - `z_sap_dev_sicf_setup.prog.abap` (SICF Endpoint Setup Launcher)
     - **Environment Packaging & Transport Rules:**
-      - **For Development (D) System:** Deploy all components. You can choose to deploy them to a local package (`$TMP`) or a transportable package.
+      - **For Development, Sandbox or Test:** Keep `ZCL_SAP_DEV_DEV_HELPER` and `Z_SAP_DEV_SICF_SETUP` in `$TMP`. Deploy the read-only proxy classes to `$TMP` or a transportable package as appropriate.
       - **For Quality (Q) & Production (P) Systems:** To comply with security audits and prevent unauthorized modifications:
-        1. Assign the development-only writing helper class `ZCL_SAP_DEV_DEV_HELPER` to a local package (`$TMP`) strictly in the D-system. It must be excluded from any transport requests. This permanently disables writing capabilities when the proxy runs in Q and P environments.
+        1. Keep the development-only writing helper `ZCL_SAP_DEV_DEV_HELPER` and setup launcher `Z_SAP_DEV_SICF_SETUP` local in `$TMP` on the development system, outside transport requests.
         2. Assign all other classes to a transportable package and transport request, so you can transport them across systems.
       - *See the complete [[ABAP Reference Objects & Landscape Strategy|Upgrade#2-managed-abap-reference-objects--landscape-strategy]] guide for the detailed inventory and transport matrix.*
     - Click **Deploy & Activate Selected**. The assistant will automatically create, lock, upload, and activate the objects on the backend in the correct dependency order.
-2. **Create ICF Node:**
-   - Open SAP GUI and run transaction `SICF`.
-   - Navigate to `/default_host/sap/bc`.
-   - Create a new sub-element named `zsapdevrpc` (or any custom path).
-   - In the **Handler List** tab, enter the extension class `ZCL_SAP_DEV_RPC_EXT` (which inherits from `ZCL_SAP_DEV_RPC` and allows subclassing custom translation handlers).
-   - Save and Activate the ICF node. Remember to add it to your package and TR if you transport to other systems.
-3. **Configure the Path:** The daemon automatically probes the availability of the RPC proxy node on startup. If you configured a custom ICF path on your SAP system (other than `/sap/bc/zsapdevrpc`), open the SAP-Bridge Web Dashboard, edit your connection, click the **Agent Settings** icon (file with a gear), and specify your custom path in the **Agent RPC Path** field. For API Root Path configuration and defaults, see [[API Root Paths|API-Root-Paths]].
+2. **Create and activate the endpoint:** In the **Actions** column beside `zcl_sap_dev_rpc_ext.clas.abap`, click **SICF**. The handler class must already be active. Review the service path, package and transport selection, then choose **Create & Activate**. The default path is `/sap/bc/zsapdevrpc`; an existing **Agent RPC Path** setting supplies the dialog's default instead. The action configures `ZCL_SAP_DEV_RPC_EXT` as the handler.
+3. **Verify the saved path:** After verified setup, the dialog saves the path to this connection's **Agent RPC Path** setting. The SICF button is hidden when the configured endpoint is already active. For an endpoint provisioned separately, set its path under **Connections → Agent Settings**. See [[SICF endpoint setup|Upgrade#create-sicf-endpoints]] for transport rules, prerequisites and failure handling, and [[API Root Paths|API-Root-Paths]] for API discovery settings.
 
 ![Agent Settings](./images/agent_settings.png)
 
@@ -126,7 +124,7 @@ Some tools (like `sap_execute_ext_method`) cannot reuse an existing ADT endpoint
 
 To enable deep-linking to specific line numbers and subroutines directly from the ATC Findings table in the Web UI to the SAP WebGUI, you must deploy a custom helper program and transaction code:
 
-1. **Deploy Navigation Program:** In the Web Dashboard's **Upgrade** tab, check the box for `z_navigate_to_line.prog.abap`, configure target package details, and click **Deploy & Activate Selected** to deploy it directly from the embedded `sap-bridge` reference payload.
+1. **Deploy Navigation Program:** Under **System → ABAP Reference Files**, check the box for `z_navigate_to_line.prog.abap`, configure target package details, and click **Deploy & Activate Selected** to deploy the bundled reference.
 2. **Create Transaction Code:** Create a transaction code named exactly `Z_SAP_DEV_NAV` in `SE93`. 
    - Choose **Program and selection screen (report transaction)**.
    - Enter your deployed program name (e.g. `Z_NAVIGATE_TO_LINE`) and selection screen `1000`.
@@ -166,6 +164,8 @@ To allow silent automation without modal confirmation dialogs:
 ## 7. Workspace Code Checks
 
 Workspace initialization creates `abaplint.json` when missing and preserves existing files. Review its default error and warning rules, then customize naming, code style, and other checks for the workspace's Dev → Quali → Prod landscape. To regenerate current defaults, back up and remove the file, then restart the daemon or reopen that workspace dashboard. See [[Workspace lint and Cloudification|Code-Editing#workspace-lint-and-cloudification]] for rule severity and local source coverage.
+
+Workspace **Settings → Enable Local Lint** defaults to enabled. Enabled lint gates on Error findings reported on added or replaced lines relative to the stored backend baseline; without a baseline, all current lines are checked. Disabling it skips local lint rules and their gate while SAP syntax checks, deep parameter validation, ABAP Unit discovery and optional Cloudification retain their own behavior.
 
 To add API policy, open the **Cloudification** dashboard, select the SAP release profile, enable **Cloudification API checks**, and click **Sync SAP dataset**. Cloudification can be switched off independently of workspace lint, ABAP Unit test-class discovery, and deep function-parameter validation. See [[check outcomes|Code-Editing#workspace-lint-and-cloudification]] and [[reviewing exceptions|Permissions#cloudification-reviews-and-exceptions]].
 

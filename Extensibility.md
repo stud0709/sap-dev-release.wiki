@@ -4,7 +4,7 @@ Custom object types belong to an activated direct subclass of `ZCL_SAP_DEV_OBJEC
 
 | MCP tool | Purpose |
 | :--- | :--- |
-| **`sap_execute_ext_method`** | Executes an approved, activated extension method with structured JSON parameters. |
+| **`sap_execute_ext_method`** | Executes an explicitly registered ZCL_SAP_DEV_RPC_EXT routine with JSON parameters. Requires Execution Guard approval and native SAP operation permissions. |
 
 | Mechanism | Entry point | Use |
 | :--- | :--- | :--- |

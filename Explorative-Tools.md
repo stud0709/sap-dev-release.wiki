@@ -8,15 +8,15 @@ This tools enable the agent to do a developer-focuesd research in a SAP system.
 | :--- | :--- |
 | **`sap_api_hub_fetch`** | Retrieves complete OData v2 metadata, packages, APIs, events, or CDS view details by ID and kind ('package', 'api', 'event', 'cdsview') from SAP Business Accelerator Hub. |
 | **`sap_api_hub_search`** | Performs catalog search on SAP Business Accelerator Hub (api.sap.com) returning matching packages, APIs, events, or CDS views. |
-| **`sap_execute_request`** | Executes a raw, arbitrary HTTP request directly against the SAP backend utilizing the active CSRF vault tunnel. |      
+| **`sap_execute_request`** | Executes a raw, arbitrary HTTP request directly against the SAP backend utilizing the active CSRF vault tunnel. |
 | **`sap_execute_sql`** | Executes arbitrary SQL queries directly against the SAP backend database. Recommended for complex joins and aggregations. |
 | **`sap_explore_customizing`** | Explores customizing tables and views, including DDIC structure, foreign keys, documentation, and existing entries. |
 | **`sap_explore_api_registry`** | Explore the underlying API root discovery payload for the SAP system. For ADT systems, this returns the ABAP ADT tree. For custom OData backends, this returns the OData Service Entity document. |
 | **`sap_explore_domain`** | Performs automated dependency and call-graph crawling for SAP objects using top-down or bottom-up traversal. |
 | **`sap_explore_enhancements`** | Scans ABAP source code to discover all explicit enhancement points, sections, and implicit routine/class hooks, as well as active enhancement implementations attached to them. |
-| **`sap_explore_object`** | Performs semantic exploration of SAP development objects, packages, OData services, or BAdIs to inspect structure, dependencies, and metadata. |
+| **`sap_explore_object`** | Explores SAP objects, packages, OData and BAdIs. DDIC table/view, OO and CDS results include read_status (ok, failed, partial); inspect it before inferring absence. |
 | **`sap_explore_odata_service`** | Fetches and parses the OData service $metadata schema, returning a token-efficient JSON summary of EntitySets, keys, and properties. |
-| **`sap_maintain_odata_service`** | Maintains SAP Gateway OData service registrations, including registration, unregistration, system alias assignment, and metadata cache clears. |
+| **`sap_maintain_odata_service`** | Checks Gateway status/routing, reloads metadata, clears caches and fetches logs. fetch_error_log retains available logs with per-source read_status (ok, failed, partial) and sanitized causes. |
 | **`sap_note_fetch`** | Retrieves complete text, description, components and details for an SAP Note by ID. |
 | **`sap_notes_search`** | Performs S-User note search on me.sap.com returning a list of relevant SAP Notes and KBAs. |
 | **`sap_odata_call`** | Executes a structured, safe OData CRUD request against the SAP backend, automatically stripping metadata wrappers and checking API Guard rules. |

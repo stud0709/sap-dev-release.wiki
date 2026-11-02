@@ -17,9 +17,9 @@ The `sap-dev` AI skill includes a dedicated presentation-layer automation engine
 | Tool Name | Description |
 |:--- |:--- |
 | **`sap_gui_status`** | Inspects active SAP GUI sessions, including active transaction code, program name, screen number, and window title. |
-| **`sap_gui_inspect`** | Inspects and extracts the visual element hierarchy of a specific SAP GUI window (locally or via remote Nostr tunnel). Requires SAP GUI for Java with sap-agent-bridge.jar. |
+| **`sap_gui_inspect`** | Inspects SAP GUI controls, native input state, dropdown keys/choices and window toolbars/menus. Unavailable properties have error codes. Supports local and Nostr sessions. |
 | **`sap_gui_action`** | Executes interactive SAP GUI actions (setting fields, clicking buttons, selecting tabs, pressing function keys). |
-| **`sap_gui_read_table`** | Reads and extracts structured table rows and column headers from an active SAP GUI Table Control or ALV Grid with automated pagination. Supports local sessions and remote sessions via Nostr tunnel. |
+| **`sap_gui_read_table`** | Reads ALV rows with pagination and viewport restoration, or visible TableControl rows. Check capture.complete and viewport.restored. Supports local and Nostr sessions. |
 | **`sap_gui_execute_sequence`** | Executes a multi-step macro sequence in SAP GUI with parameter substitution, dynamic table-row queries, assertions, and milestone checkpoints. |
 | **`sap_gui_manage_sequence`** | Manages named, parameterized SAP GUI automation sequences in the local SQLite database. Supports saving, reading, listing, and deleting sequence definitions. |
 | **`sap_gui_eval`** | Evaluates raw JavaScript directly inside the active SAP GUI session (locally or via remote Nostr tunnel). Requires SAP GUI for Java with sap-agent-bridge.jar. |

@@ -16,12 +16,23 @@ The `sap-bridge` Web Dashboard provides a dedicated UI to review, approve, and r
 
 ![2FA](./images/2fa.png)
 
+## Permission request tools
+
+| Tool Name | Description |
+| :--- | :--- |
+| **`sap_request_api_permissions`** | Bulk-requests permissions for multiple raw SAP REST endpoints and specific OData CRUD entity sets by injecting them into the user's Pending Intercepts queue for approval. |
+| **`sap_request_object_permissions`** | Request grouped Object Guard review for 1-100 exact targets in requests[]. Inspect/cancel with action and batch_id; resubmit:true renews terminal stages. Writes still recheck permissions. |
+
+Prepare the exact known targets for the next reviewable deployment stage together. Object Guard requests and API Guard endpoint/entity-set requests keep their own scopes; reuse requests that already cover the stage.
+
 ## API Permissions (Pending Intercepts)
 
 The agent may request access to raw REST API endpoints or OData services. You can review and manage these requests in the **Pending Intercepts** queue.
 
 * **Method-Level Whitelisting**: Approvals are granted at the HTTP Method level (e.g., whitelisting `GET` only to restrict the agent to read-only queries).
 * **OData-Specific Actions**: Approvals support matching on OData CRUD actions (READ, CREATE, UPDATE, DELETE) and Function Imports against service path patterns.
+
+Business OData CRUD uses API Guard for the actual system, service, entity set and operation. Submit explicit entity-set and CRUD scope with `sap_request_api_permissions(odata_requests: ...)`. Development-object writes continue to use Object Guard and applicable transport checks. A retired `ODAT` Object Guard request returns `ODATA_API_GUARD_REQUIRED` with guidance to request API Guard consent.
 
 ![API Permissions](./images/api_permissions.png)
 
@@ -30,6 +41,10 @@ The agent may request access to raw REST API endpoints or OData services. You ca
 Before the agent can push code or activate changes, it must request write access for specific SAP objects. These requests appear in the **Pending Push & Activate** queue.
 
 ![Object Permissions](./images/object_permissions.png)
+
+Agent-initiated SICF service creation, metadata changes and activation use Object Guard for the actual service identity, together with applicable SAP transport checks. A user's **Create & Activate** submission from the [[SICF setup dialog|Upgrade#create-sicf-endpoints]] is direct consent for that dashboard action and does not enqueue a second approval from the same user. Native SAP authorization, system-role restrictions and CTS checks still apply.
+
+The SICF dialog and reference-file deployment use the shared transport picker. Local `$TMP` objects have no transport entry field. Existing objects retain valid SAP transport assignments; the picker cannot reassign them. Resolve client-specific CTS conflicts through the intended client connection while preserving the assignment.
 
 ## Cloudification Reviews and Exceptions
 
@@ -44,7 +59,7 @@ An exception matches **package → source object → class method or FORM → AP
 
 The policy covers API references identified by local analysis, including tables, CDS sources, functions, classes, and interfaces. Existing disallowed usage in the stored baseline remains a warning; newly introduced disallowed usage requires review. Removing an exception subjects future introductions to review while existing baseline uses continue to warn. References missing from the selected dataset are **unverified**, rather than assumed to be unreleased.
 
-Turning Cloudification off leaves workspace abaplint rules, ABAP Unit test-class discovery, and function-parameter validation enabled. See [[Workspace lint and Cloudification|Code-Editing#workspace-lint-and-cloudification]] for check outcomes and source coverage.
+Turning Cloudification off leaves the separate workspace lint setting, ABAP Unit test-class discovery and function-parameter validation unchanged. See [[Workspace lint and Cloudification|Code-Editing#workspace-lint-and-cloudification]] for check outcomes and source coverage.
 
 ## SAP GUI Guard (Pending Customizing, Table Maintenance & Transactions)
 
@@ -74,10 +89,14 @@ To prevent agents from modifying objects or tables under closed or released tran
 
 ## Execution Guard (Pending Method & Test Approvals)
 
-Before the agent can execute ABAP extension methods (`sap_execute_ext_method`) or ABAP Unit test suites (`sap_run_tests`), it must request execution permissions. These requests appear in the **Execution Guard** dashboard.
+The normal approval flow requires execution permission before the agent executes ABAP extension methods (`sap_execute_ext_method`) or ABAP Unit test suites (`sap_run_tests`). These requests appear in the **Execution Guard** dashboard.
 
 * **Method-Level Execution Whitelisting**: Approvals can be granted for specific methods on `ZCL_SAP_DEV_RPC_EXT`.
 * **AUnit Granular Testing**: Controls test suite execution by object, method, and maximum allowed risk level.
+
+For a sandbox or developer connection, the user can enable **Auto-approve Execution Guard** in **Connections → Agent Settings**. This connection-specific setting defaults to off. When enabled, future AUnit tests, including all declared risk levels, and registered method executions receive automatic consent. An explicit test risk ceiling still limits the run; native selection validation, SAP authorization and other guards continue to apply. The setting creates no permanent execution grants. Turning it off restores normal consent prompts; independently approved grants retain their own scope and lifetime.
+
+AUnit review and execution use current source evidence and native executable selections. Review individual classes or methods and the maximum risk level before approving. Source changes invalidate temporary approvals; unavailable live evidence blocks execution while retaining grants for recovery. Review links can open test classes in SAP GUI.
 
 ## Multi-System Security & Filtering
 

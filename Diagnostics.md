@@ -10,7 +10,7 @@ Successful `sap_execute_request` response text remains intact as an authorized w
 
 | Tool Name | Description |
 | :--- | :--- |
-| **`sap_fetch_application_log`** | Fetches SAP Application Log headers and decoded messages. Select an exact log handle or number, or filter by object, subobject, external ID, user, or date/time. `max_logs` bounds the result. |
+| **`sap_fetch_application_log`** | Fetches and decompresses SAP Application Logs (BALDAT/BALHDR). Provide either a specific log_handle OR filter by date/time/object to automatically resolve logs. |
 | **`sap_decompress_blob`** | Decompresses SAP database BLOBs and cluster streams (e.g. from SOFFCONT1, REPOSRC, STXL, BALDAT) using SAP's proprietary LZC/LZH (DEFLATE with bit padding) compression format. |
 | **`sap_fetch_runtime_errors`** | Retrieves and parses ABAP Short Dumps (ST22). Returns recent crash summaries or detailed diagnostics including source extract and stack trace. |
 | **`sap_fetch_spool`** | Retrieves ABAP spool request metadata and formatted output lines with configurable windowing (line_offset, max_lines) and pagination. |

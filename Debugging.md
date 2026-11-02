@@ -8,11 +8,11 @@ For connected systems, use the native SAP ADT debugger tools for authorized scra
 | :--- | :--- |
 | **`sap_debug_trace`** | One-shot debug trace with an Execution-Guard-authorized scratchpad or controlled HTTP trigger. Captures stack and variables, optionally steps, and cleans up owned debugger resources. |
 | **`sap_debug_breakpoint`** | Sets, lists, or clears this connection's owned project breakpoints. |
-| **`sap_debug_attach`** | Attaches to a guarded scratchpad or HTTP trigger, launches a GUI report, or prepares and waits for a bound GUI/external reproduction in this connection's private debugger project. |
+| **`sap_debug_attach`** | Prepares or attaches a private debugger project over direct/tunnel connections, using guarded HTTP/scratchpad triggers, fresh user-owned GUI/program execution, or a bound producer. |
 | **`sap_debug_context`** | Retrieves current call stack, local variables, and system fields for an active debug session. |
-| **`sap_debug_step`** | Steps or continues an active session. Successful terminal actions retire the session and return `status: "session_closed"`. |
-| **`sap_debug_evaluate`** | Expands a returned variable ID (`parent_id`) to inspect children, structures or internal-table rows. |
-| **`sap_debug_cleanup`** | Cleans up selected owned debugger sessions and external breakpoints; complete-scope cleanup also retires the owned listener. |
+| **`sap_debug_step`** | Executes single-step debugging commands (step into, step over, step return, or continue) in an active session. |
+| **`sap_debug_evaluate`** | Expands a returned variable parent_id to inspect its child variables, structure components, or internal-table rows in an active debug session. |
+| **`sap_debug_cleanup`** | Detaches selected sessions and clears owned breakpoints for this MCP connection. Whole-scope cleanup retires its listener. Inspect outcomes and preserve unresolved recovery evidence. |
 
 ## Supported triggers and prerequisites
 

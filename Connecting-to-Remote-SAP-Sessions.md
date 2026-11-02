@@ -4,13 +4,28 @@ The **`sap-bridge` Tunnel** allows you to securely expose ABAP backend tools to 
 
 The tunnel establishes an **End-to-End Encrypted (E2EE) WebSocket connection over Nostr Relays** between the local `sap-bridge` runtime and a browser session inside the secure boundary.
 
-This document describes how to deploy the tunnel and manage the connection successfully.
+Choose the browser connector that fits the target system, then use the shared relay settings and pairing token below.
+
+| Connector | SAP-side setup | SAP request execution |
+| --- | --- | --- |
+| **Ad-hoc** | An authenticated browser page on the target SAP origin with native ADT access. | The browser calls the available native endpoints on that same origin. |
+| **ABAP-hosted** | The bundled `ZCL_SAP_DEV_TUNNEL` class and an active SICF service. | The installed tunnel handler forwards the requests. |
 
 ---
 
-## 1. Deploy the Proxy in SAP (One-Time Setup)
+## 1. Choose the SAP-Side Setup
 
-Because the bridge relies on a browser to hook the native network layer inside Citrix/VDI, you must deploy the proxy class into the target SAP system:
+For the **ad-hoc connector**, continue with the relay settings and pairing token in sections 2–3, then follow [Ad-hoc browser connector](#a-ad-hoc-browser-connector). This path works without deploying the tunnel class or a new SICF service. The target system must already expose the native ADT endpoints you need. Its custom sap-dev RPC endpoint is unavailable through this connector.
+
+For the **ABAP-hosted connector**, complete the deployment below once, then continue with sections 2–3 and [ABAP-hosted browser connector](#b-abap-hosted-browser-connector).
+
+### ABAP-hosted deployment
+
+When `sap-bridge` already has a working ADT connection to the target, deploy the bundled tunnel class and setup prerequisites through **System → ABAP Reference Files**. After `ZCL_SAP_DEV_TUNNEL` is active, click **SICF** in its row's **Actions** column and choose **Create & Activate**. The dialog defaults to the connection's **Agent Tunnel Path**, or `/sap/bc/zsapdevtunnel`, and saves the verified path back to that setting. See [[Create SICF endpoints|Upgrade#create-sicf-endpoints]] for package, transport and permission rules.
+
+### Remote-only bootstrap
+
+If the backend is reachable only from inside Citrix/VDI, establish the first tunnel from that remote session. This initial setup supplies the connection needed for later dashboard operations:
 
 1. Connect to the target SAP system via SAP Logon or ADT inside your secure remote session (e.g. Citrix).
 2. Create or navigate to the exact ABAP proxy class provided with your agent: `ZCL_SAP_DEV_TUNNEL` in your `$tmp` package.
@@ -81,12 +96,44 @@ In your `sap-bridge` Web UI Dashboard:
 ![Tunnel Connection](./images/tunnel_connection.png)
 
 1. Ensure the system is configured with `"auth_type": "Tunnel"`.
-2. In the `sap-bridge` Web UI Dashboard card for your system, click **"Copy Tunnel Pairing Token"**.
-3. This copies a Base64 pairing string containing the assigned Nostr topic, relay servers, and a 256-bit symmetric **Pre-Shared Key (PSK)** generated exclusively for this connection.
+2. On the system's connection card, click **Pairing Token** (copy icon).
+3. This copies a Base64 pairing string containing the system and client, assigned Nostr topic, relay servers, and a 256-bit symmetric **Pre-Shared Key (PSK)** generated exclusively for this connection. Use the same token workflow for either browser connector.
 
 ---
 
 ## 4. Connect via Remote Session (Citrix / VDI)
+
+### A. Ad-hoc browser connector
+
+1. On the target system's connection card in the dashboard, click the icon-only **Copy ad-hoc tunnel bootstrap script for DevTools** button. Its **scroll-text** icon is beside **Pairing Token**.
+2. In the remote browser, open a page on the intended SAP origin: the exact scheme, host and port of the target system. Prefer a trusted HTTPS connection. Any page path is suitable; `/sap/public/info` and a client query parameter are optional. For an approved HTTP connection, see [Insecure HTTP Contexts](#b-insecure-http-contexts).
+3. Open that page's **DevTools → Console**, review and run the script copied from your dashboard. If the browser displays a paste-protection prompt, review the script and follow the displayed instructions. The script replaces the page with the tunnel connector.
+4. Paste the **Pairing Token** into the connector and click **Connect Tunnel**. The token selects the system and three-digit SAP client. A native ADT discovery request verifies browser authentication and ADT access for that client before the connector joins the relays.
+5. Confirm that the dashboard reports an active backend heartbeat and tunnel kind **`adhoc`**. Run the connection test, followed by a bounded table or source read. An agent can use `sap_bridge_status`, `sap_ping` and the corresponding read tool for these checks.
+6. Keep the browser page open and awake. After navigating away or reloading the page, run the bootstrap again and reconnect.
+
+Confirm the intended SAP origin yourself: the pairing token's system label does not independently identify the server. The browser's existing SAP authentication supplies the login, and the page's content security policy and network must permit the selected WebSocket relays. Since native SAP requests stay on the page's origin, this setup requires no cross-origin access from a development server to the target system.
+
+#### Available operations and precise limitations
+
+Native source and metadata reads, table queries, application logs, ST22, validation POSTs, writes and debugging retain their normal endpoint discovery, SAP authorization and configured guard checks. Support follows the actual operation's dependencies; the ad-hoc kind alone does not exclude an entire tool.
+
+| Dependency | Ad-hoc behavior |
+| --- | --- |
+| Available native endpoint | Uses the browser's SAP authentication and the normal permissions for that operation. |
+| Custom sap-dev RPC endpoint | RPC-dependent branches fail before dispatch with `TUNNEL_CAPABILITY_UNSUPPORTED`. This includes RPC extension methods and scratchpad execution/debugging triggers. |
+| Independently owned lock context | A genuine lock needs a captured `sap-contextid` before a dependent write can continue. If that identity is missing, the acquired handle is unlocked and the operation fails before PUT. Inspect any separately reported cleanup uncertainty. Header-owned locks and resources requiring no lock retain their normal workflow. |
+| Independently assigned cookies or another SAP client | Browser cookies remain browser-managed, and JavaScript cannot read `Set-Cookie`. Cookie-only context overrides and requests for a different client fail with their specific transport reason. Pair the intended client, or use a direct or ABAP-hosted connection when independent cookies are required. |
+
+Ordinary successful responses and discovery can omit a context header. That omission alone does not reject reads or other operations. Native debugging uses its available endpoints and normal lifecycle; an RPC-backed scratchpad trigger has the separate RPC limitation above. SAP GUI automation uses the separately connected GUI agent and its normal permissions.
+
+Use a direct or ABAP-hosted connection for an RPC-dependent action or a lock operation rejected for missing context identity.
+
+#### Updating or switching connectors
+
+After a product update, copy and run the current bootstrap script again; reinjection retires the previous connector. The tunnel reload action reconnects the currently injected connector, so use the copy-script button to obtain updated software. Before switching between ad-hoc and ABAP-hosted modes, finish active debugger sessions through their original connection, reset the bridge connection, and pair the selected connector.
+
+### B. ABAP-hosted browser connector
 
 ![Tunnel UI](./images/tunnel_ui.png)
 
@@ -107,11 +154,11 @@ You can securely transfer files between your local IDE workspace and the remote 
 1. Open the local `sap-bridge` Web UI Dashboard.
 2. On the connection tile for your system, click the **Send File** button (cloud upload icon).
 3. Select the local file you wish to send. The icon will show transmission progress.
-4. The remote `ZCL_SAP_DEV_TUNNEL` browser page will receive the chunks and trigger an automatic browser download prompt to save the file on your remote machine.
+4. The connected browser tunnel receives the chunks and triggers an automatic browser download prompt to save the file on your remote machine.
 
 ### B. Transfer a file from Remote Machine to Local Workspace:
 
-1. Open the `ZCL_SAP_DEV_TUNNEL` browser page in your remote session.
+1. Open the connected browser tunnel page in your remote session.
 2. In the **"Transfer File to Local IDE"** container, select a file and click **"Send File"**.
 3. The browser will stream the file in chunked events. Once the local daemon reassembles and decodes the file, it will write it into your local workspace folder under `./transferred_files/`.
 4. The remote UI status will update to green **"Upload complete!"** upon receiving acknowledgment from the local daemon.
@@ -122,7 +169,7 @@ You can securely transfer files between your local IDE workspace and the remote 
 
 If you are running **SAP GUI for Java** inside your remote desktop session (such as Citrix, Windows Virtual Desktop / Azure Virtual Desktop on Windows, or remote Mac), you can automate Dynpro screens, inspect element hierarchies, execute transactions, and perform declarative table maintenance (`SM30`/`SM34`) seamlessly across the tunnel.
 
-The `ZCL_SAP_DEV_TUNNEL` browser page provides three dedicated helper buttons located directly beneath the Live Activity Log to deploy and start the embedded agent:
+Both browser connectors provide three dedicated helper buttons located directly beneath the Live Activity Log to deploy and start the embedded agent:
 
 - **`Command to start agent`**: Copies the ready-to-run startup command `java -jar sap-agent-bridge.jar <token>` with your active pairing token pre-filled.
 - **`BASE64 -> Agent`**: For locked-down Windows VDI environments where browser downloads are restricted by policy, this copies a self-contained PowerShell script to your clipboard that reconstructs `sap-agent-bridge.jar` directly from in-memory Base64 without requiring external internet or file transfer access.
@@ -142,7 +189,7 @@ For complete setup instructions, architecture diagrams, and multi-client isolati
 - **Configuration Hierarchy (`nostr_settings`)**: If custom relay groups are defined in the SAP system card, they completely override the workspace defaults (all-or-nothing). If left empty, the connection inherits the workspace defaults.
 - **Transport vs. Channel Separation**: `nostr_settings` configures purely relay transport infrastructure (`relays`, `payload_size`, `chunk_pacing_ms`, and optional `identity_key`). The channel addressing (`nostr_topic`) and payload encryption key (`nostr_key` AES-256-GCM PSK) are managed per connection and automatically encoded in the Pairing Token.
 - **Firewall & Proxy Restrictions in VDI/Citrix**: If your corporate Citrix / VDI environment blocks public WebSocket relays (e.g. `wss://relay.damus.io`), configure internal corporate Nostr relays in the dedicated Nostr Configuration modal (`[Configure Nostr...]`).
-- **Token Pairing Mismatch**: The **Tunnel Pairing Token** encodes your effective relays, connection topic, and encryption key. If you adjust relay endpoints in `nostr_settings`, click **"Copy Tunnel Pairing Token"** again and paste the updated token into the browser session inside VDI/Citrix.
+- **Token Pairing Mismatch**: The **Pairing Token** encodes your effective relays, connection topic, and encryption key. If you adjust relay endpoints in `nostr_settings`, click **Pairing Token** again and paste the updated token into the browser session inside VDI/Citrix.
 - **Ephemeral Security**: Tunnel messages use ephemeral Nostr events (`kind: 20000`), processed strictly in memory by WebSocket relays without persistent disk storage.
 - **Large Payloads & Dynamic Arbitration**: Payloads are compressed with browser `gzip` and sliced into chunks matching the effective worst-case limit across your active relays (with dynamic NIP-11 probe clamping). If a relay drops a chunk, `sap-bridge`'s inactivity monitor automatically issues a `nack` event to fetch missing chunks from the 30-second in-memory cache.
 
@@ -203,10 +250,16 @@ Modern browsers enforce a strict security policy that disables the **Web Crypto 
 - **Indicators**: The tunnel UI shows an "Insecure Context Notice" banner, or the browser console shows errors like `TypeError: Cannot read properties of undefined (reading 'digest')`.
 
 - **Solutions**:
-  
-  1. **Access via HTTPS**: Configure SSL on your SAP system and access the tunnel page via `https://` (using the HTTPS port from `SMICM`).
-  
-  2. **Localhost Port Forwarding (SSH Tunnel)**: Access the page via `http://localhost:<port>` forwarded over SSH. Browsers treat loopback addresses (`localhost` / `127.0.0.1`) as a Secure Context, fully enabling the Web Crypto and clipboard APIs even over HTTP.
+
+  For a reachable HTTP tunnel inside Citrix/VDI, try the browser-origin exception first when your organization permits that internal HTTP connection. Use the browser running inside the remote session. SSH access and PowerShell commands are optional alternatives or diagnostics for their specific scenarios.
+
+  1. **Browser Override Flags (First HTTP Workaround)**: In Edge, open `edge://flags/#unsafely-treat-insecure-origin-as-secure`; in Chrome, open `chrome://flags/#unsafely-treat-insecure-origin-as-secure`. Under **Insecure origins treated as secure**, enter the exact SAP HTTP origin, including its port (e.g., `http://sapdev.internal.corp:8000`), and select **Enabled**. The entry contains the scheme, hostname and port; the service path and query belong in the tunnel URL. Relaunch that browser, open `http://sapdev.internal.corp:8000/sap/bc/zsapdevtunnel?sap-client=<client>`, paste the pairing token and connect. Verify that the page stays on HTTP, then run the dashboard connection test. Corporate browser policy may restrict this setting.
+
+     The exception enables Web Crypto and preserves encrypted relay messages. The browser-to-SAP HTTP connection remains unencrypted. When SAP-side HTTPS forwarding fails certificate validation, an HTTP tunnel page selects HTTP forwarding, provided the SAP HTTP listener and service permit it. HTTPS with a valid trust chain remains the preferred secure connection.
+
+  2. **Access via HTTPS**: Configure SSL on your SAP system and access the tunnel page via `https://` (using the HTTPS port from `SMICM`). For native HTTPS forwarding, have Basis verify the SAP SSL client trust chain as well as the server certificate.
+
+  3. **Localhost Port Forwarding (SSH Fallback)**: When the browser exception is unavailable and you have approved SSH access to a host that can reach SAP, access the page via `http://localhost:<port>` forwarded over SSH. Browsers treat loopback addresses (`localhost` / `127.0.0.1`) as a Secure Context, fully enabling the Web Crypto and clipboard APIs even over HTTP.
      
      * **Command**:
        
@@ -216,7 +269,7 @@ Modern browsers enforce a strict security policy that disables the **Web Crypto 
      
      * **How it works**: Run this command in your local terminal. Then navigate to `http://localhost:8000/sap/bc/zsapdevtunnel?sap-client=<client>` in your browser. The browser sees `localhost` and activates all Web Crypto APIs. The SSH client intercepts the local requests, tunnels them encrypted through the jump host, and forwards them to the remote SAP host.
   
-  3. **Browser Override Flags**: Configure your browser to treat the insecure origin as secure. In Chrome/Edge, navigate to `chrome://flags/#unsafely-treat-insecure-origin-as-secure` (or `edge://flags/...`), enable the setting, paste your HTTP SAP origin (e.g., `http://10.20.30.40:8000`), and restart the browser.
+  For an HTTP 401 login prompt, use the separate [Windows Kerberos SSO diagnostics](#6-windows-kerberos-sso-login-prompts-http-401). Those PowerShell ticket checks address authentication; the browser-origin exception addresses Web Crypto availability.
 
 ### 5. Preventing Background Tab Sleeping and Inactivity Disconnections
 
@@ -233,11 +286,11 @@ Modern web browsers (Google Chrome, Microsoft Edge, Firefox, Safari) enforce agg
 
 #### Solutions:
 
-1. **Exclude the SAP URL in Browser Performance Settings (Recommended)**:
-   Add your SAP server URL to your browser's performance exception list so the tunnel tab is never put to sleep or throttled:
+1. **Exclude the SAP URL from Sleeping Tabs in Browser Settings (Recommended)**:
+   Add your SAP server URL to your browser's performance and sleeping tabs exception list so the tunnel tab is never put to sleep or throttled:
    
-   * **Google Chrome**: Navigate to `chrome://settings/performance` → Under **"Always keep these sites active"**, click **Add** and enter your SAP domain/URL (e.g. `https://<sap-host>:<port>`).
-   * **Microsoft Edge**: Navigate to `edge://settings/system` → Under **"Never put these sites to sleep"**, click **Add** and enter your SAP tunnel URL.
+   * **Google Chrome**: Navigate to `chrome://settings/performance` → Under **Memory Saver** / **"Always keep these sites active"**, click **Add** and enter your SAP domain/URL (e.g. `https://<sap-host>:<port>`).
+   * **Microsoft Edge**: Navigate to `edge://settings/system` → Under **"Never put these sites to sleep"** (Sleeping Tabs settings), click **Add** and enter your SAP tunnel URL.
 
 2. **Keep the Tab in a Dedicated Window**:
    Instead of minimizing the browser window or burying the tunnel page behind inactive tabs, keep the `ZCL_SAP_DEV_TUNNEL` page in its own separate small browser window on your desktop. Browsers prioritize open windows over minimized or backgrounded tabs.
