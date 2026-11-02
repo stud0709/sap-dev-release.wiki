@@ -44,4 +44,6 @@ For automating SAP GUI for Java running inside remote desktops, Citrix, or Windo
 👉 **[[Running SAP GUI for Java in VDI|Running-SAP-GUI-for-Java-in-VDI]]**
 
 For collaborative debugging—where you reproduce a transaction in a prepared fresh SAP GUI session while the agent inspects and steps through ABAP—and automatic report debugging, see:
-👉 **[[Debugging Tools & Workflows|Debugging#track-c-agent-assisted-sap-gui-debugging-windows--java-gui]]**
+👉 **[[Debugging Tools & Workflows|Debugging#track-c-collaborative-sap-gui-debugging]]**
+
+Automatic preparation uses the Java bridge; manual returned-command binding is described separately for supported native GUI sessions. Coordinate human input explicitly. In SAP GUI for Java, keep the native new debugger and source display closed and let the agent inspect source and debug through ADT.

@@ -11,7 +11,7 @@ For connected systems, use the native SAP ADT debugger tools for authorized scra
 | **`sap_debug_attach`** | Attaches to a guarded scratchpad or HTTP trigger, launches a GUI report, or prepares and waits for a bound GUI/external reproduction in this connection's private debugger project. |
 | **`sap_debug_context`** | Retrieves current call stack, local variables, and system fields for an active debug session. |
 | **`sap_debug_step`** | Steps or continues an active session. Successful terminal actions retire the session and return `status: "session_closed"`. |
-| **`sap_debug_evaluate`** | Evaluates ABAP expressions, variables, or internal tables in an active debug session. |
+| **`sap_debug_evaluate`** | Expands a returned variable ID (`parent_id`) to inspect children, structures or internal-table rows. |
 | **`sap_debug_cleanup`** | Cleans up selected owned debugger sessions and external breakpoints; complete-scope cleanup also retires the owned listener. |
 
 ## Supported triggers and prerequisites
@@ -49,8 +49,8 @@ Inspect structured status and `cleanup_applied` after the call. Captured variabl
 ## Track B: Interactive Stepping
 
 1. Set a breakpoint with `sap_debug_breakpoint(action: "set")`, using one fresh-source line, statement, exception, or message target.
-2. Call `sap_debug_attach` with `scratchpad_params` or an authorized controlled HTTP `trigger_uri` and a bounded `timeout_seconds`. Retain the returned `session_id`.
-3. Inspect with `sap_debug_context` and `sap_debug_evaluate`. Step with `stepInto`, `stepOver`, `stepReturn`, or `stepContinue`. Successful `detachDebugger` and `terminateDebuggee` actions return `status: "session_closed"` after retiring the selected session.
+2. Call `sap_debug_attach` with `scratchpad_params` or an authorized controlled HTTP `trigger_uri` and a bounded `timeout_seconds`. Retain the identifier returned at `context.session_id` on a successful attachment.
+3. Inspect with `sap_debug_context` and expand returned variable IDs with `sap_debug_evaluate(parent_id: ...)`. Step with `stepInto`, `stepOver`, `stepReturn`, or `stepContinue`. Successful `detachDebugger` and `terminateDebuggee` actions return `status: "session_closed"` after retiring the selected session.
 4. Run `sap_debug_cleanup` for the intended owned resources and inspect its confirmed outcomes.
 
 ### Owned inventory and recovery
@@ -59,22 +59,26 @@ Inspect structured status and `cleanup_applied` after the call. Captured variabl
 
 Cleanup with `session_id` selects that session; `breakpoint_uri` selects owned breakpoints at that exact URI. Both selectors combine those targets. Omitting both selects the connection's complete owned scope and retires its listener. Selective cleanup preserves unselected sessions, breakpoints, and the listener. Preserve recovery evidence and obtain developer assistance when `confirmation` remains unresolved or native cleanup fails.
 
-## Track C: Agent-Assisted SAP GUI Debugging (Windows & Java GUI)
+## Track C: Collaborative SAP GUI Debugging
 
-**Availability:** GUI report launch and prepared passive attachment are part of the restored debugger candidate. Use a coherent product release containing these capabilities and its matching backend references. A connected tool schema without `trigger_program`, `trigger_gui` or `prepare_only` requires an upgrade before using these workflows.
+**Availability:** Use a coherent sap-dev version containing GUI report launch and prepared passive attachment, with matching bundled backend references. A connected tool schema without `trigger_program`, `trigger_gui` or `prepare_only` requires an upgrade before using these workflows.
 
 Ordinary SAP GUI sessions are supported over direct connections and configured encrypted tunnels. SAP Screen Personas debugging remains deferred. For automatic setup over a tunnel, pair both the browser tunnel and GUI agent to the same system/client connection. Backend readiness and GUI-agent readiness are separate: check `sap_bridge_status` and `sap_gui_status`.
+
+Automatic session discovery, preparation and report launch use **SAP GUI for Java** through its bridge. For a supported native SAP GUI for Windows session, use the returned startup command under Manual session binding below; the user confirms the exact target session. `sap_gui_status` describes Java bridge sessions.
 
 ### Collaborative transaction debugging: you reproduce, the agent debugs
 
 You can operate the business transaction while the agent handles breakpoints, inspection and stepping:
 
 1. Tell the agent the system, client, SAP username, transaction and the action to investigate. Agree on any business-data changes before reproducing them.
-2. Open a **fresh SAP GUI session**, logged on as the intended target user. The agent confirms its exact system/client/user/session with `sap_gui_status`; unrelated sessions stay untouched.
+2. Open a **fresh SAP GUI for Java session**, logged on as the intended target user. The agent confirms its exact system/client/user/session with `sap_gui_status`; unrelated sessions stay untouched. Use the manual-binding path below for SAP GUI for Windows.
 3. The agent fetches fresh active source, sets the relevant breakpoint with the same target `user`, and prepares that session with `sap_debug_attach(prepare_only: true, trigger_gui: true, gui_session: <native session number>, user: "TARGET_USER")`. GUI Guard must authorize `SADT_START_TCODE` and its initial destination `SESS`.
 4. Wait for the agent to confirm that preparation returned `status: "listening"` and the expected GUI target. The agent starts a bounded, triggerless `sap_debug_attach` on the **same persistent MCP connection**, with the same target user, while you reproduce the transaction in that prepared session.
 5. When the breakpoint is reached, execution pauses. The agent can inspect the stack and variables, expand structures or tables, step through ABAP, and explain the findings. Coordinate further GUI actions with the agent while execution is paused.
 6. The agent continues or detaches as agreed, then calls `sap_debug_cleanup` for its owned scope and verifies the outcome. Your SAP GUI session remains open.
+
+Use the same target `user` for breakpoints, preparation, attachment and cleanup. Coordinate who controls GUI input during each phase; the bridge provides no enforced human-input lock.
 
 Prepare the session **before starting the execution to capture**. This workflow does not promise attachment to an arbitrary transaction that is already running. Preparation expires after five idle minutes; confirm readiness again if it expires.
 
@@ -112,6 +116,6 @@ SAP documentation: [Debugger Scripting](https://help.sap.com/docs/SAP_NETWEAVER_
 
 The authenticated ADT user and the execution target user are distinct. A GUI producer must be logged on as the target user, and the ADT user needs SAP's native authorization to debug that user. Set breakpoints, prepare, attach and clean up with the same `user` on one persistent MCP connection. Changing `user` does not change the login used by an agent-triggered scratchpad or controlled HTTP request.
 
-Prepared external attachment also returns `binding.request_headers` for an authorized HTTP producer. Forward those exact headers only within the authorized reproduction, then wait for that bound execution. Arbitrary unbound RFC/background-job capture requires a separately verified native capture workflow.
+Prepared external attachment also returns `binding.request_headers` for an authorized HTTP producer. Forward those exact headers only within the authorized reproduction, then wait for that bound execution. Arbitrary unbound RFC and genuine scheduled-background-job capture remain unverified and outside this prepared workflow.
 
 An attachment timeout or rejected authorization is a failed capture. Preserve its technical reason and clean up owned resources; an empty owned inventory does not prove the absence of unrelated SAP debugging state. Use [[Diagnostics]] for disconnected-system evidence, and [[SAP GUI Automation|SAP-GUI-Automation]] for guarded GUI navigation.
