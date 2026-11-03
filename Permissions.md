@@ -21,7 +21,7 @@ The `sap-bridge` Web Dashboard provides a dedicated UI to review, approve, and r
 | Tool Name | Description |
 | :--- | :--- |
 | **`sap_request_api_permissions`** | Bulk-requests permissions for multiple raw SAP REST endpoints and specific OData CRUD entity sets by injecting them into the user's Pending Intercepts queue for approval. |
-| **`sap_request_object_permissions`** | Request grouped Object Guard review for 1-100 exact targets in requests[]. Inspect/cancel with action and batch_id; resubmit:true renews terminal stages. Writes still recheck permissions. |
+| **`sap_request_object_permissions`** | Submit 1–100 exact targets in `requests`. Each target is validated and reviewed independently. Use `action` and `batch_id` to inspect or cancel requests and `resubmit: true` to renew terminal requests. |
 
 Prepare the exact known targets for the next reviewable deployment stage together. Object Guard requests and API Guard endpoint/entity-set requests keep their own scopes; reuse requests that already cover the stage.
 
@@ -39,6 +39,10 @@ Business OData CRUD uses API Guard for the actual system, service, entity set an
 ## Object Permissions (Pending Push & Activate)
 
 Before the agent can push code or activate changes, it must request write access for specific SAP objects. These requests appear in the **Pending Push & Activate** queue.
+
+Open a pending object to review it individually. For a temporary approval or permanent whitelist entry, review the object name, type, package and applicable transport before submitting. You can edit the grant's name, type and package. The original request is resolved only if the approved scope covers it.
+
+Creating or editing a transaction definition (`TRAN`) uses Object Guard. Running a transaction uses SAP GUI Guard. Both approvals can coexist. On the first authenticated unlock after upgrading, ambiguous legacy `TRAN` grants are removed. Request a fresh approval in the appropriate guard if you relied on one of those grants.
 
 ![Object Permissions](./images/object_permissions.png)
 
@@ -112,6 +116,6 @@ To manage multi-system landscapes securely:
 | Tool Name                                 | Description                                                                                                                            |
 |:----------------------------------------- |:-------------------------------------------------------------------------------------------------------------------------------------- |
 | **`sap_request_api_permissions`**         | Bulk-requests permissions for multiple raw SAP REST endpoints and specific OData CRUD entity sets by injecting them into the user's Pending Intercepts queue for approval. |
-| **`sap_request_object_permissions`**      | Requests permissions for an SAP object (via local file path or object name/type) by injecting it into the user's Pending Object Guard queue for approval. |
+| **`sap_request_object_permissions`**      | Requests independent Object Guard approvals for exact targets specified by staged file path or object name and type. |
 | **`sap_request_gui_permissions`**         | Requests SAP GUI automation permissions for transactions, table maintenance, or customizing from the user. |
 | **`sap_request_customizing_permissions`** | Requests customizing write permissions. Specify the execution engine for this request; the user may approve the requested technology or All Engines in the Dashboard. |

@@ -24,6 +24,6 @@ For a focused audit, query local logs with `sap_execute_local_sqlite`. Use `sap_
 
 ## Automatic usage reporting
 
-Telemetry-enabled releases automatically report pseudonymous usage statistics to the Author's Grafana Cloud account over HTTPS. Records include an installation identifier, a hashed workspace identifier and activity timestamps; workspace names and paths are excluded. The identifiers can link records over time, so these records are not fully anonymous. Received usage telemetry is retained for 14 days.
+Telemetry-enabled releases automatically report pseudonymous usage statistics to the Author's Grafana Cloud account over HTTPS. Records include an installation identifier, a hashed workspace identifier, activity timestamps, tool names, and per-minute call counts for monitored tools. Workspace names and paths are excluded. The identifiers can link records over time, so these records are not fully anonymous. Received usage telemetry is retained for 14 days.
 
 Usage telemetry excludes SAP source code, business data, prompts, tool arguments/results, SAP system names/addresses, SAP usernames and user-supplied credentials. Network providers also receive ordinary connection information, such as the sending IP address. There is no separate user-facing disable setting in this release. Read the [Privacy Statement](https://github.com/stud0709/sap-dev-release/blob/main/PRIVACY.md) for the full scope, service information and contact options. Reports and diagnostic exports are separate, user-directed workflows.

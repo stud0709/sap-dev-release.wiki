@@ -169,7 +169,7 @@ You can securely transfer files between your local IDE workspace and the remote 
 
 If you are running **SAP GUI for Java** inside your remote desktop session (such as Citrix, Windows Virtual Desktop / Azure Virtual Desktop on Windows, or remote Mac), you can automate Dynpro screens, inspect element hierarchies, execute transactions, and perform declarative table maintenance (`SM30`/`SM34`) seamlessly across the tunnel.
 
-Both browser connectors provide three dedicated helper buttons located directly beneath the Live Activity Log to deploy and start the embedded agent:
+The browser connectors and GUI Bridge Manager use the same timestamp and category styling in their Live Activity Logs, so relay and request activity is easier to correlate. Both browser connectors provide three helper buttons directly beneath the log to deploy and start the embedded agent:
 
 - **`Command to start agent`**: Copies the ready-to-run startup command `java -jar sap-agent-bridge.jar <token>` with your active pairing token pre-filled.
 - **`BASE64 -> Agent`**: For locked-down Windows VDI environments where browser downloads are restricted by policy, this copies a self-contained PowerShell script to your clipboard that reconstructs `sap-agent-bridge.jar` directly from in-memory Base64 without requiring external internet or file transfer access.

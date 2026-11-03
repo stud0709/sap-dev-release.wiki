@@ -41,6 +41,8 @@ The v1.1763 package retained the v1.1762 workspace storage behavior and required
 
 The dashboard displays the latest stable release separately from an available preview. Choose the stable update for the published production channel. A preview update is an explicit separate choice and its confirmation identifies it as a pre-release. Install the complete skill package, refresh the dashboard and synchronize its matching bundled ABAP references through **Upgrade**.
 
+The software update confirmation shows the release notes from your installed version through the selected update, including intermediate versions when available. Review the notes alongside the license and privacy documents before starting the update. The dashboard identifies unavailable notes and links to the corresponding release pages.
+
 ## Automatic workspace preparation
 
 After installing the current update, unlock each workspace through its dashboard. The bridge applies pending workspace conversions before native operations resume and shows preparation progress. A workspace already at the release's target version skips conversion.
@@ -60,6 +62,8 @@ Install the skill package and synchronize the bundled backend reference set as o
 A more general check is performed by the connection dashboard. It will show you a yellow badge if either `sap-bridge` or the back-end files need an update:
 
 ![Upgrade Banner](./images/upgrade_banner.png)
+
+For a tunnel connection, the backend update badge also covers a source difference in the installed `ZCL_SAP_DEV_TUNNEL` reference. Compare it with the bundled version under **System → ABAP Reference Files** before deploying and activating the matching reference. Reconnect the tunnel browser after the update.
 
 ### Key Capabilities
 
