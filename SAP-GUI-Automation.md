@@ -113,6 +113,5 @@ On a local Bridge-managed host, **Stop host** is disabled because Bridge owns it
 | **`sap_gui_read_table`** | Reads ALV or visible table-control rows and reports capture or viewport limitations. |
 | **`sap_gui_execute_sequence`** | Runs a prepared sequence of GUI steps with checks and checkpoints. |
 | **`sap_gui_eval`** | Runs a GUI script under Execution Guard approval. |
-| **`sap_gui_login_playground`** | Supports automated login only to verified private NPL/A4H playground systems; productive and borrowed systems use manual login. |
 
 Detailed execution and ownership procedures are supplied by the installed skill.
