@@ -1,130 +1,105 @@
 # Diagnostics
 
-These tools and diagnostic subsystems enable the agent and developer to dive into details of log entries, runtime errors, and raw telemetry.
+Use SAP Bridge with your coding agent to investigate SAP errors, collect evidence and distinguish an application problem from a connection or tooling failure. You can work through a connected system or collect evidence yourself when the agent has no access.
 
-For `sap_fetch_runtime_errors`, a feed entry advertising only GUI navigation returns its retained summary with `detail_status: "sap_gui_only"` and available `gui_uri`. This applies to `topmost: 1` and `full: true`; the response supplies summary evidence rather than a full dump. Ask the developer to inspect the GUI target when deeper details are needed. Supported HTTP detail representations remain available when advertised.
+## Choose the evidence you need
 
-Successful `sap_execute_request` response text remains intact as an authorized working artifact, inline or in spillover files. Diagnostic and reporting copies are sanitized separately. Generic response expiry preserves named working artifacts and nested exports under their owning workflows.
+| Question | Useful evidence |
+| --- | --- |
+| Why did ABAP execution terminate? | A short dump from **ST22**, including the time, user, runtime error, source location and stack when available. |
+| What error did the application record? | An **SLG1 application log**, with its object/subobject, time and technical message details. |
+| What did a report or background process print? | The **spool request**, its identity and the relevant pages or output lines. |
+| Which calls ran, and where was time spent? | A **SAT runtime trace**, or live [[Debugging]] when you need variables and interactive stepping. |
+| Which database requests were made? | A focused **ST05 trace**, with statements, captured parameters and database-specific results. |
+| Did a change reach the intended transport? | The CTS request/task, object assignment, locks and recorded table keys. |
+| What did the agent or Bridge send? | The [[dashboard's MCP and HTTP logs|Dashboard-Diagnostics]]. |
 
-## Available MCP Tools
+Start by telling the agent the **origin system and client**, SAP user, action, approximate time with time zone, expected result and observed failure. Include identifiers such as the dump, application log, spool or transport request. Keep the original technical error alongside your description.
 
-| Tool Name | Description |
-| :--- | :--- |
-| **`sap_fetch_application_log`** | Fetches and decompresses SAP Application Logs (BALDAT/BALHDR). Provide either a specific log_handle OR filter by date/time/object to automatically resolve logs. |
-| **`sap_decompress_blob`** | Decompresses SAP database BLOBs and cluster streams (e.g. from SOFFCONT1, REPOSRC, STXL, BALDAT) using SAP's proprietary LZC/LZH (DEFLATE with bit padding) compression format. |
-| **`sap_fetch_runtime_errors`** | Retrieves and parses ABAP Short Dumps (ST22). Returns recent crash summaries or detailed diagnostics including source extract and stack trace. |
-| **`sap_fetch_spool`** | Retrieves ABAP spool request metadata and formatted output lines with configurable windowing (line_offset, max_lines) and pagination. |
-| **`sap_export_diagnostics`** | Exports sanitized diagnostic logs and telemetry as a JSON or Markdown file for troubleshooting. |
-| **`sap_verify_transport`** | Verifies transport request status, tasks, object locks, and table keys in the SAP Transport Organizer. |
-| **`sap_execute_local_sqlite`** | Executes SQL queries against the local sap-bridge SQLite database (.sap_dev.db). |
-| **`sap_file_report`** | Files an anonymized incident report or developer handover for sap-dev tooling defects to GitHub Issues with optional workspace file attachments. |
-| **`sap_search_issues`** | Searches open and closed GitHub issues in the configured issue tracker to check for duplicates before filing reports. Supports text search and state filtering ('all', 'open', 'closed'). |
+## Investigate a connected system
 
-## Workspace Telemetry
+Confirm the intended Bridge instance, workspace and connection before asking for fresh evidence. A cached health display can help orient the investigation; ask the agent to run the connection test when live connectivity is in doubt. See [[Setup]] and [[Remote-session troubleshooting|Connecting-to-Remote-SAP-Sessions#troubleshooting]] for connection problems.
 
-Use the Web Dashboard Diagnostics view or `sap_bridge_status(view: "diagnostics")` for health and recent activity. For focused local audit queries, use `sap_execute_local_sqlite` against the workspace's daemon, MCP, or ADT log tables. `sap_export_diagnostics` creates a sanitized JSON or Markdown copy when troubleshooting evidence needs to be shared. Inspect the exported copy before attaching it to an issue.
+Ask for the narrowest useful investigation: a particular dump, a log within a time window, selected spool pages or one transport request. Access depends on the selected account's features, the connection and native SAP authorization. Readable evidence does not grant permission to change SAP data or execute a reproduction.
 
-For Application Log investigations, use `sap_fetch_application_log` with the narrowest known identity or filters. An empty result includes an explanatory `message`; populated logs expose the technical `message_type`, `message_class`, and `message_number` alongside resolved text when available. Query filters work across ADT data-preview systems that limit the length of each query line.
+- **Short dumps:** some systems expose only a summary and a SAP GUI navigation target. Open that entry in **ST22** on the origin system when full details cannot be retrieved through the connection. A summary is still evidence, but is not a complete dump.
+- **Application logs:** provide the known log identity or object/subobject, date, user and external reference. Ask for technical message identifiers as well as the displayed text. Check whether an empty result means no matching entries or an unavailable read.
+- **Spools:** confirm the exact request and the pages/line range being reviewed. Metadata-only or partial retrieval does not establish what the complete output contains.
+- **Transports:** identify the request/task and, if relevant, the particular object or table entry. Review its current state and assignments before deciding on another save or correction.
 
-Supply `transport_request` on every `sap_verify_transport` call. Omit object selectors for a request overview. To check one object within that request, add either its exact CTS `target`, for example `{"pgmid":"R3TR","object":"TABU","obj_name":"ZTBL_CONFIG"}`, or a staged `source_file_path` with a unique CTS mapping. `pgmid` is `R3TR` or `LIMU`; `object` is the four-character CTS recording code. The former `object_type` and `object_name` selectors are retired.
+For a timed-out tunnel request, ask the agent to inspect the retained status/result of the **original operation**. This lookup does not repeat the action. Reconcile any uncertain change or execution before retrying it. Keep the connector available through native cleanup.
 
----
+## Offline and disconnected systems
 
-## Offline & Disconnected System Diagnostics
+When only you can access the affected system, agree with the agent on a specific collection plan. Use your SAP authorization and your team's tracing process, especially on a shared or production system. Collect one bounded reproduction, then stop your trace and confirm it is no longer active even if reproduction fails.
 
-In many enterprise environments, **Production systems or external landscapes are disconnected from the agent workspace** (e.g. only DEV and QA have bridge/ADT access, while PROD is firewalled or restricted).
+Provide the origin system/client, SAP release, collection time, target user/action, trace settings and any limit or truncation notice with the exported evidence. A source copy from DEV or QA can help only when its relationship to the failing version is verified. Include the actual source/version from the origin system when authorized and available; identify uncertainty when it is not.
 
-Developers can capture diagnostic traces directly inside the disconnected SAP GUI session and supply the exported files to the AI agent. The agent parses the trace and cross-references the execution coordinates directly with the source code present in the connected DEV system.
+### SAT runtime analysis
 
-### Tool Selection: Which Trace to Use?
+Use **SAT** for ABAP call structure and timing. A call trace does not by itself reveal every application variable or explain why a branch was taken.
 
-| Diagnostic Goal | Recommended Tool | Role in Agent Analysis |
-| :--- | :--- | :--- |
-| **Functional Bugs & Logic Flow**<br>*(IDoc failure, EWM WT creation quirks, unexpected branch)* | **`SAT`** *(Runtime Analysis)* | **Primary**: Maps the exact chronological call tree (methods, functions, subroutines, BAdIs) down to the divergence point. |
-| **SQL Filters & Return Codes**<br>*(Missing customizing, DB return codes, optimizer scans)* | **`ST05`** *(Performance Trace)* | **Complementary**: Reveals runtime literal values (`WHERE "FIELD" = 'VAL'`), row counts, and return codes (`0` vs `4`/`64`). |
-| **Application Errors & Warnings**<br>*(Background jobs, batch processing, EWM strategies)* | **`SLG1` / `BALM`** *(Application Log)* | **Precise**: Provides technical message IDs (`MSGID`) and numbers (`MSGNO`) to locate the exact `MESSAGE` statement in code. |
+1. Open **SAT** and select a measurement variant appropriate to the agreed action. For a detailed call sequence, use **Aggregation: None**. Choose time/file bounds suitable for a short reproduction rather than applying a universal large-file setting.
+2. Include the relevant processing blocks and database accesses. If RFC or update execution matters, use the supported measurement options and confirm which parts were actually captured.
+3. Start the intended measurement, reproduce once, finish it and open the result's **Call Hierarchy** or relevant analysis view.
+4. Use the export commands available in your SAP release/frontend. Supply a readable hierarchy or list where supported, retaining call order, nesting, locations and timings. Preserve the original measurement and any coverage/limit messages.
 
----
+Export choices vary by frontend. If the result is a binary measurement the agent cannot read, ask which supported text export or selected display evidence is needed. See [SAP's measurement-variant documentation](https://help.sap.com/docs/ABAP_PLATFORM_NEW/ba879a6e2ea04d9bb94c7ccd7cdac446/4a2f5b7fcfc4044fe10000000a421937.html).
 
-### 1. SAT Runtime Analysis (`SAT`)
+### ST05 performance trace
 
-Use `SAT` to capture the chronological sequence of ABAP execution without interactive debugger access (`/h`):
+Use **ST05** for database access and other supported performance-trace details. Agree the scope with the system owner when tracing could affect other work.
 
-#### Measurement Variant Setup
-1. Open transaction **`SAT`** and navigate to **Measurement Settings**.
-2. **Tab: `Duration and Type`**:
-   * **Aggregation**: Set to **`None`** (ensures individual calls are recorded chronologically rather than grouped and counted).
-   * **Measure RFC calls and update calls**: **Check** this box (crucial for IDocs, asynchronous tasks, and EWM update queues).
-   * **Maximum Size of File**: Increase to **`50 000 KB`** or **`100 000 KB`** to prevent premature file truncation.
-3. **Tab: `Statements`**:
-   * **Keep checked**: *Processing Blocks* (Methods, Events, Function Modules, Subroutines) and *Database Accesses* (Open SQL).
-   * **Uncheck to reduce noise**: *Generate and Load* (`LOAD`, `GENERATE`), *Miscellaneous* (`C calls`, `Statistics`), and *Screen* (`Flow Logic`, `Modules`).
-4. Save the variant (e.g., `TRACE_BUG`).
+1. Select the required trace type and a narrow supported filter, such as the intended user. Record the relevant application server and test action.
+2. Activate your agreed trace, reproduce the problem, then **Deactivate Trace** before displaying the result. Confirm deactivation if the reproduction is interrupted.
+3. Export the detailed trace for statement sequence and captured values. A summarized SQL view is useful for aggregated performance questions; include which view you exported.
+4. Return the selected time range, statements, available parameters/results and any incomplete-capture notice. Database trace return codes need their database/trace context; they are not automatically ABAP `sy-subrc` values.
 
-#### Recording & Export
-1. Run the target transaction/report under the variant (or schedule for background user).
-2. On completion, open the measurement in **`SAT`** and click the **`Call Hierarchy`** tab (`F5`).
-3. Export the hierarchy:
-   * **Right-click** any row in the ALV tree $\rightarrow$ **`Spreadsheet...`** (or **`Export` $\rightarrow$ `Local File`** $\rightarrow$ *Text with Tabs*).
-   * Alternatively, use keyboard shortcut **`Ctrl + Shift + F7`**.
-4. Save the text file into the local workspace (e.g. `<workspace>/tmp/sat_trace.txt`) or share the file path with the agent.
+See [SAP's tracing guidance](https://learning.sap.com/courses/technical-implementation-and-operation-i-of-sap-s-4hana-and-sap-business-suite/tracing-and-logging-in-the-sap-system). Use [[manual debugger-script collaboration|Debugging#manual-collaboration-without-a-live-connection]] when the investigation needs application variables that a performance trace does not capture.
 
----
+### SLG1 application logs
 
-### 2. ST05 Performance Trace (`ST05`)
+1. Open **SLG1** on the affected system. Filter by the relevant object/subobject, time, user or external reference and select the matching log.
+2. Open the message's **Technical information**, or add technical columns through the available layout controls. Retain the message type, class/ID, number and variables alongside its text.
+3. Export the available log/message list and technical details. If your frontend omits those details from the export, include a separate authorized copy of the technical information.
 
-Use `ST05` when you need to inspect the runtime parameters sent to the database or external RFCs:
+Message identifiers help locate possible message sources; dynamically constructed messages or several callers can prevent a unique source match. See [SAP's Application Log user guidelines](https://help.sap.com/docs/SAP_S4HANA_ON-PREMISE/f63dd39a28bb4b90adbf9e608aff58ea/4e23ac220771417fe10000000a15822b.html).
 
-#### Recording & Export
-1. Open transaction **`ST05`**.
-2. Activate trace filtered by **User Name** or **Transaction Code** to avoid system-wide trace bloat.
-3. Reproduce the scenario, then deactivate the trace.
-4. Export options:
-   * **For Performance Bottlenecks**: Click **`Summarized SQL Statements`** (`F8`) $\rightarrow$ Export to spreadsheet.
-   * **For Bug Hunting**: Display the **Trace List** $\rightarrow$ Menu **`Trace List` $\rightarrow$ `Save` / `Export` $\rightarrow$ `Local File`** (*Text with Tabs*).
-5. The agent correlates SQL table keys, `WHERE` literals, and `RETURN_CODE` flags with the call structure found in SAT.
+### Transfer and review the collection
 
----
+Put an authorized copy where the agent can actually read it; a path inside an inaccessible remote desktop is insufficient. Use an approved file-transfer method and keep the original measurement/export unchanged. A small text sample can establish the format before transferring a large capture.
 
-### 3. Application Log Technical Extraction (`SLG1`)
+Ask for observations, gaps and proposed next checks. Missing trace coverage or a source-version mismatch should remain explicit. Repeat collection only to resolve a specific uncertainty. Binary exports and compressed containers may need a format-specific reader or a different export; general decompression does not automatically decode an entire SAP trace or file format.
 
-Application Logs often contain the exact failure explanation, but the default UI translates them into localized human text, hiding the technical message keys.
+## Prepare evidence for sharing
 
-#### Method A: Customizing the ALV Layout in `SLG1`
-1. In the `SLG1` message grid, click **Change Layout** (`Ctrl + F8`).
-2. Move the following columns from **Column Set** to **Displayed Columns**:
-   * **Message Type** (`MSGTY`)
-   * **Message Class / ID** (`MSGID`)
-   * **Message Number** (`MSGNO`)
-   * **Message Variables 1–4** (`MSGV1`, `MSGV2`, `MSGV3`, `MSGV4`)
-3. Adopt the layout, then right-click in the grid $\rightarrow$ **`Spreadsheet...`** to export.
+Local working results, saved files and original diagnostics remain available for the authorized investigation. External publication uses separate sanitized copies. Ask for a diagnostic export or a sharing copy of selected text/files, then review its contents, attachments and screenshots before sending it. The [[dashboard guide|Dashboard-Diagnostics#share-evidence-with-your-agent-or-support]] explains the local log views and copying entries.
 
-#### Method B: Direct Extraction via `SE16N` (`BALHDR` + `BALM`)
-1. In `SE16N`, open table **`BALHDR`**: Filter by `OBJECT`, `SUBOBJECT`, date, and user to obtain the 20-digit **`LOGNUMBER`**.
-2. In `SE16N`, open table **`BALM`**: Filter by `LOGNUMBER` to extract raw technical fields (`MSGTY`, `MSGID`, `MSGNO`, `MSGV1`–`MSGV4`).
-3. Export the resulting table.
+Include enough technical context to reproduce the problem while protecting credentials and unrelated customer information. Automatic sanitization helps, but does not replace your review, especially for old credentials, screenshots or unfamiliar export formats. A sanitization failure means the sharing copy is not ready; retain the original and resolve the reported problem.
 
-When provided with `MSGID` and `MSGNO`, the agent searches the DEV codebase directly for `MESSAGE ... <MSGNO>(<MSGID>)` to locate the exact decision branch.
+## Report a sap-dev tooling problem
 
----
+Use the product's reporting workflow for **sap-dev/Bridge defects** such as tool failures, crashes, protocol errors or connection problems. Customer SAP business logic and functional requirements belong in the customer's own development/support process.
 
-## Filing Handover & Tooling Incident Reports (`sap_file_report`)
+1. Ask the agent to check for an existing tooling issue and prepare the title, reproduction, expected/actual behavior and relevant evidence.
+2. Review the proposed report and attachments. Reports require sap-dev sign-in and include the verified organization and user identifiers automatically; sanitized customer details do not make the report anonymous.
+3. Authorize publication to the configured tracker, or use an existing explicit authorization covering that reporting scope. The agent can also prepare a local draft when you are not ready to submit.
+4. Check the returned issue link and attachment outcomes. Viewing the configured tracker may require repository access. If delivery is uncertain, inspect the existing issue before retrying; recover a missing attachment on that issue instead of creating a duplicate report.
 
-When agents or developers encounter blocking `sap-dev` or `sap-bridge` infrastructure issues (such as ADT LOCK timeouts over Nostr tunnels, unexpected proxy panics, or syntax check hangs), the `sap_file_report` tool packages the incident into a structured, trackable issue in the configured private GitHub issue tracker. The reporting destination and credentials are maintained with the runtime. The tool returns `issue_url` and `issue_number`; viewing the issue requires repository access.
+## Available MCP tools
 
-### 🎯 Scope Boundary: Tooling Defects Only
-This issue tracker and reporting tool are **strictly reserved for `sap-dev` / `sap-bridge` tooling defects, connection failures, and MCP bugs**. 
-* **Allowed**: ADT lock/save timeouts, proxy panics, tunnel dropouts, ATC parser quirks, AST engine errors, or MCP tool schema bugs.
-* **Prohibited**: Resolving customer-specific SAP business logic, custom ABAP algorithm debugging, functional requirements, or general SAP customizing consulting.
+| MCP tool | Purpose |
+| --- | --- |
+| **`sap_bridge_status`** | Reports dashboard location, connection health and current access or change settings. |
+| **`sap_ping`** | Checks connectivity to a configured SAP system. |
+| **`sap_fetch_runtime_errors`** | Reads recent ABAP short dumps or detailed dump evidence. |
+| **`sap_fetch_application_log`** | Retrieves SAP application logs selected by handle or filters. |
+| **`sap_fetch_spool`** | Retrieves spool metadata and selected output lines. |
+| **`sap_verify_transport`** | Checks transport status, tasks, object locks and recorded table keys. |
+| **`sap_decompress_blob`** | Decompresses supported SAP compression streams; interpreting a containing file is a separate step. |
+| **`sap_export_diagnostics`** | Creates a sanitized troubleshooting export from diagnostic logs and telemetry. |
+| **`sap_sanitize`** | Creates a sanitized sharing copy while preserving the original. |
+| **`sap_search_issues`** | Searches existing tooling reports before a new report is submitted. |
+| **`sap_file_report`** | Submits an authorized sap-dev tooling report with optional attachments and verified organization/user attribution. |
 
-### 🛡️ 3-Tier Privacy & Anonymization Architecture
-Private reports receive the same anonymization and human review as any other report:
-1. **Tier 1: Agent Anonymization**: The agent is instructed to proactively replace developer names, personal user IDs, local Windows file paths (`C:\Users\<user>\...` $\rightarrow$ `C:\Users\[DEVELOPER]`), customer company names, project codenames, private RFC1918 IP addresses (`10.x.x.x`, `192.168.x.x`, `172.16-31.x.x`), internal hostnames, and live transactional data (such as order numbers or batch IDs).
-2. **Tier 2: Mandatory Human Review & Approval**: The agent **MUST NEVER** dispatch reports silently. It drafts the anonymized markdown, presents the full draft and proposed title to the developer in the chat, lists what data was redacted, and waits for explicit user confirmation before submitting.
-3. **Tier 3: Daemon Regex Redaction**: Before transmitting payloads over HTTPS, `sap-bridge` runs an automated regex sanitizer across the report text and all attached files (`attachment_paths`), stripping any remaining Bearer tokens, GitHub PATs (`ghp_...`, `github_pat_...`), Nostr private keys (`nsec1...`), password parameters (`password=...`), private IPs, and Windows user paths.
-
-### 📎 File Attachments
-The agent can attach relevant diagnostic files (such as SAT call hierarchies, ST05 traces, peeked ABAP source files, or log snippets) by passing their paths in `attachment_paths: [...]`. 
-* Attachments are sanitized automatically.
-* Formatted in collapsible `<details><summary>📄 filename (size)</summary> ... </details>` blocks with syntax highlighting.
-* If the payload fits in GitHub's 65 KB issue body limit, it is embedded directly; otherwise, attachments are cleanly posted as follow-up issue comments.
+Detailed tool parameters, local log queries, evidence ingestion and delivery/recovery procedures are supplied by the installed skill.

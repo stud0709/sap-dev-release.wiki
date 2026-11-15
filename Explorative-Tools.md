@@ -16,7 +16,7 @@ This tools enable the agent to do a developer-focuesd research in a SAP system.
 | **`sap_explore_enhancements`** | Scans ABAP source code to discover all explicit enhancement points, sections, and implicit routine/class hooks, as well as active enhancement implementations attached to them. |
 | **`sap_explore_object`** | Explores SAP objects, packages, OData and BAdIs. DDIC table/view, OO and CDS results include read_status (ok, failed, partial); inspect it before inferring absence. |
 | **`sap_explore_odata_service`** | Fetches and parses the OData service $metadata schema, returning a token-efficient JSON summary of EntitySets, keys, and properties. |
-| **`sap_maintain_odata_service`** | Checks Gateway status/routing, reloads metadata, clears caches and fetches logs. fetch_error_log retains available logs with per-source read_status (ok, failed, partial) and sanitized causes. |
+| **`sap_maintain_odata_service`** | Checks Gateway status/routing, reloads metadata, clears caches and fetches logs. fetch_error_log retains available logs with per-source read_status (ok, failed, partial) and technical causes. |
 | **`sap_note_fetch`** | Retrieves complete text, description, components and details for an SAP Note by ID. |
 | **`sap_notes_search`** | Performs S-User note search on me.sap.com returning a list of relevant SAP Notes and KBAs. |
 | **`sap_odata_call`** | Executes a structured, safe OData CRUD request against the SAP backend, automatically stripping metadata wrappers and checking API Guard rules. |

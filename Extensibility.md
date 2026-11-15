@@ -1,96 +1,69 @@
-# Extensibility Guide
+# Extending SAP Bridge
 
-Custom object types belong to an activated direct subclass of `ZCL_SAP_DEV_OBJECT_HDLR`. Its lifecycle declaration supplies exact repository/native identities, supported operations, artifact aspects and routing. Use the supplied ABAP reference set that matches the installed runtime.
+You can add supported SAP object workflows and reviewed ABAP routines without changing the Bridge executable. Extensions use the existing tools and remain subject to feature access, workspace guards and native SAP authorization.
+
+## Choose the extension you need
+
+| Need | Supported approach | What it provides |
+| --- | --- | --- |
+| Work with an additional repository object type | An ABAP object handler based on the supplied `ZCL_SAP_DEV_OBJECT_HDLR` reference. | The declared creation, reading, saving or activation operations for that type on the selected system. |
+| Run a reusable ABAP procedure or exploratory routine | A registered routine in `ZCL_SAP_DEV_RPC_EXT`, including the supplied scratchpad workflow. | An activated ABAP operation with structured inputs/results, reviewed through Execution Guard. |
+| Handle an unfamiliar artifact suffix correctly | Local file-extension classification. | Text or binary handling for the artifact; classification alone does not implement a SAP object lifecycle. |
+
+Start by asking whether the target system already supports the operation. A custom extension may be unnecessary. For example:
+
+> Check whether this object type can already be read and updated on our development system. If support is missing, explain the smallest supported extension, its permissions and transport requirements before implementing it.
+
+## Before you begin
+
+Use the complete current skill/runtime package and its matching [[ABAP reference set|Upgrade#2-managed-abap-reference-objects--landscape-strategy]]. For classic backend extensions, the intended system needs the current references and a working Bridge RPC service. Confirm the connection, system/client, existing package and transport.
+
+Prepare and activate extension code on an eligible Development, Sandbox or Test connection through the normal [[editing workflow|Code-Editing]]. Use your landscape's transport process for delivery to other systems. Create and maintain packages in SAP yourself.
+
+Have the SAP administrator verify service access and the authorizations for the extension's actual operations. Object Guard approval controls deployment; Execution Guard controls routine invocation. An invocation grant does not replace the native SAP checks that custom ABAP must perform before reading or changing data.
+
+## Add support for an object type
+
+1. **Agree on the capability.** Identify the exact object family or variant and which operations you need: a template, creation, reading, saving or activation. Availability can differ between SAP systems.
+2. **Review the proposal.** Ask the agent to explain the handler, the artifacts you will edit, the SAP permissions and transport requirements, and how each save or activation will be verified. A template alone does not establish that the full workflow is implemented.
+3. **Implement and activate.** Use a customer-owned direct subclass of the current supplied ABAP base class. A handler can implement the operation or delegate supported metadata operations to native ADT. If you implement it yourself, select the system under **System → ABAP Reference Files**, choose **Refresh**, then use **View ABAP** to inspect the current public typed contract.
+4. **Check the selected system again.** Ask the agent to confirm the activated capability and its supported operations. Resolve unsupported, unverified or conflicting declarations before relying on the extension.
+5. **Verify a bounded use.** Review the generated template or fetched artifact first, then approve the intended write and transport when needed. Ask for independent saved/active-content confirmation and cleanup results.
+
+The supported lifecycle covers the declared template/create/read/save/activate operations. ABAP development-object deletion remains a human SAP development task. A file-format declaration or reference XML alone does not grant write access or supply missing behavior.
+
+## Add and run an ABAP routine
+
+Use a routine when you need a reviewed wrapper around a supported SAP API/BAPI, an exploratory calculation, or an operational procedure with explicit inputs and effects. The supplied scratchpad is an existing place for bounded exploratory work; additional behavior must be implemented and activated before it can run.
+
+1. Agree on the input, intended result, affected data, native authorizations and failure/cleanup behavior. Separate read-only analysis from data-changing execution.
+2. Review the proposed source and its exact exposed routine name. The extension must explicitly register the routine; adding a public method alone does not make it callable by the agent.
+3. Deploy and activate through the ordinary Object Guard and transport workflow. Preserve custom code when updating the supplied extension class.
+4. Ask the agent to request the agreed invocation. If permission is needed, review its pending request in **Execution Guard**, including the activated routine, offered scope/duration and source binding. After approval, have the agent continue the agreed invocation. Existing grants or configured automatic consent can allow it without a new pending request; see [[Execution Guard permissions|Permissions#execution-guard-pending-method--test-approvals]].
+5. Inspect the invocation result and independently verify any application-data change. Preserve partial or unconfirmed outcomes and inspect the original execution before retrying it.
+
+The routine's developer is responsible for validating the actual target and operation and retaining the native SAP authorization checks. Review those checks for each scratchpad action as well as for reusable routines. A successful invocation does not establish that an application change had the intended effect.
+
+## Classify a file extension
+
+If an artifact suffix is unfamiliar, ask the agent to verify its format and register it as text or binary where appropriate. This affects local artifact handling. It supplies no SAP read/write implementation, object-type routing, native capability or permission grant.
+
+Use an object handler when new SAP lifecycle support is required; file classification serves a different purpose.
+
+## Keep customizations through upgrades
+
+Before deploying bundled references, use **Compare this file** where available in **System → ABAP Reference Files** and review existing custom extension changes. Preserve the source you need, reconcile it with the current supported contract, then review the selected deployment and any overwrite confirmation. See [[Upgrade]].
+
+After activation, check capability discovery and perform the agreed focused verification again. Update routine registration and review source-bound execution approvals when the code changes. Use the coherent current runtime/reference set to resolve compatibility errors.
+
+Current object extensions use activated ABAP handlers. Older local object-routing entries and external executable hooks are retired execution paths; retained historical data is available for preservation and migration rather than active routing.
+
+## Available MCP tools
 
 | MCP tool | Purpose |
-| :--- | :--- |
-| **`sap_execute_ext_method`** | Executes an explicitly registered ZCL_SAP_DEV_RPC_EXT routine with JSON parameters. Requires Execution Guard approval and native SAP operation permissions. |
+| --- | --- |
+| **`sap_get_supported_capabilities`** | Discovers supported object lifecycle operations and aspects. |
+| **`sap_execute_ext_method`** | Runs an explicitly registered ABAP extension routine under Execution Guard and native SAP permissions. |
+| **`sap_register_file_extension`** | Classifies a custom file extension as text or binary. |
 
-| Mechanism | Entry point | Use |
-| :--- | :--- | :--- |
-| Object lifecycle extension | `ZCL_SAP_DEV_OBJECT_HDLR` | Declare a custom type and implement its lifecycle or delegate supported operations to native ADT. |
-| Backend routine | `ZCL_SAP_DEV_RPC_EXT`, `sap_execute_ext_method` | Execute a reviewed, activated ABAP routine with JSON parameters. |
-| File classification | `sap_register_file_extension` | Classify an artifact extension as text or binary. |
-
-## 1. Discover One System and Type
-
-Call `sap_get_supported_capabilities` for the target system. A compact summary page contains at most 20 entries by default; `limit` accepts 1–100. Filter by `repository_type`, exact `adt_type`, `operation` (`template`, `create`, `fetch`, `push`, `activate`) and `aspect` to retrieve the relevant declarations:
-
-```json
-{
-  "workspace_dir": "C:/work/sap-project",
-  "system_alias": "DEV-100",
-  "repository_type": "ZFOO",
-  "adt_type": "ZFOO/A",
-  "operation": "push",
-  "aspect": "metadata",
-  "limit": 20
-}
-```
-
-Continue with `next_cursor` using the same system and filters. Restart without a cursor after a catalog change. Each operation reports `supported`, `unsupported`, `unverified`, or `not_applicable` and a technical reason when needed. A declaration identifies implemented behavior; the requested operation checks target-system applicability, permissions and prerequisites again. A reference-derived XML template alone establishes neither a writable lifecycle nor activation support.
-
-Create and maintain packages manually in SAP. Select an existing package for object development; package browsing and package metadata used for authorization and transport checks remain available.
-
-## 2. Implement a Backend Object Lifecycle
-
-Create a concrete, publicly instantiable direct subclass of `ZCL_SAP_DEV_OBJECT_HDLR`, redefining `describe_lifecycle` and, for procedural behavior, `execute_lifecycle`. Inspect their typed signatures in the supplied backend reference. Activate the class before discovering or invoking it.
-
-`describe_lifecycle` returns a table of contracts:
-
-| Field | Contract |
-| :--- | :--- |
-| `repository_type`, `adt_type` | Exact four-character owner and optional exact native variant with the same prefix. An owner with multiple variants requires selecting one variant explicitly. |
-| `provider` | `backend_handler` for procedural execution, or `native_adt` for the generic native adapter. |
-| `extension`, `sub_type` | Artifact extension (`.abap`, `.xml`, `.json`) and optional single staging directory. Metadata uses XML and translations use JSON. |
-| `operations` | Explicit `operation`, `aspect`, `state`, and optional technical `reason`. Artifact operations identify `source`, `metadata`, or `translations`; activation applies to the object and has an empty aspect. |
-| `binding` | Local object identity URI under `/sap/bc/adt/` containing one `{name}`. Native delegation also supplies the exact XML root namespace/element, creation collection, optional advertised creation MIME type, same-type default reference and full-XML choice. |
-
-The framework assigns the handler identity and contract revision from the declaration and active class implementation. Discovery is scoped to the selected system and refreshed for each request. Each identity has one owner; duplicate claims fail. Bundled types retain their supplied workflows.
-
-Keep `describe_lifecycle` read-only, deterministic and independent of the target object's current state. Mark a behavior `supported` only after implementing its complete lifecycle. Declare `not_applicable` for operations such as separate activation when saving already makes the object active. Preserve native SAP authorization checks; the framework also checks development authorization for the resolved target and activity.
-
-For `provider: "backend_handler"`, `execute_lifecycle` receives the exact identity, handler revision, operation, aspect, object name, payload, package, approved transport and `expected_revision`. Return the supplied typed lifecycle result:
-
-| Operation | Required result and behavior |
-| :--- | :--- |
-| `template` | `success = abap_true`, `status = 'template'`, and XML `content` identifying the exact core name/type and existing package for the new metadata artifact. Prepare content without creating or changing an object. |
-| `fetch` | `success = abap_true`, `status = 'active'` or `'inactive'`, exact `content`, and a nonempty opaque `revision`. Readback is required for saves and activation verification. |
-| `create` | Require `expected_revision = 'new'` and fail if the object already exists. |
-| `push` | Require a fetched `expected_revision`; compare it under the owned SAP lock before changing the object. |
-| `create`, `push` | Use native CTS and authorization APIs, honor the approved transport, return `saved_active` or `saved_inactive` and the actual `transport`. Release every owned lock and connection on success, error and timeout. |
-| `activate` | Run the native activation operation, return `status = 'activated'`, and make the final active content observable through the declared fetch aspect. |
-
-Set `success` only after completion. Return technical `error_code`, `return_code`, and `cleanup_error` for failures. Save confirmation includes independent content/state readback; a failed confirmation reports an unverified outcome and requires inspection before retrying. Normal Object Guard and transport approval apply before mutation. A template carries the new-object precondition; editing an existing object starts with `sap_fetch(for_editing: true)`.
-
-For `provider: "native_adt"`, declare only operations expressible by the generic metadata adapter. Reference templates must match the exact native type and XML root, and their collection and XML MIME format must be advertised by the selected system. Custom source and translation behavior use a procedural handler. Custom URI substitutions identify the declared object; caller-provided alternate targets are rejected. The native adapter requires a technical `adtcore:version` and a nonempty ETag on readback. Its save confirmation compares the substantive XML definition while excluding administrative version/author/timestamp attributes and navigation links. A full-XML creation sends the definition in the creation request; shell creation also requires the declared metadata push operation. Template staging preserves any existing draft. Native mutations recheck the declaration revision before acquiring locks and writing, and deterministically release owned locks.
-
-SQLite object-type routing and external executable hooks are retired. Historical rows remain preserved for inspection and migration; the active extension contract resides in the backend handler. Use the regular fetch, template, push and activation tools after activation and discovery.
-
-## 3. Backend ABAP RPC Extensions
-
-Use `ZCL_SAP_DEV_RPC_EXT` for a custom RFC/BAPI routine or a reviewed operational procedure. Configure the SAP-Bridge SICF service to use this supplied extension class. Add a public instance method with the extension contract:
-
-```abap
-METHODS my_routine
-  IMPORTING iv_params TYPE string
-  RETURNING VALUE(rv_result) TYPE string.
-```
-
-The method receives JSON parameters in `iv_params`; return valid JSON in `rv_result` for a structured tool result. Edit, syntax-check, and activate the ABAP source through the normal developer workflow, then authorize the method in Execution Guard before calling `sap_execute_ext_method`.
-
-The supplied `EXECUTE_SCRATCHPAD` method executes the activated scratchpad implementation. Its bundled greeting example accepts `action` and `name`:
-
-```json
-{
-  "workspace_dir": "C:/work/sap-project",
-  "system_alias": "DEV-100",
-  "method_name": "EXECUTE_SCRATCHPAD",
-  "params": {
-    "action": "HELLO_WORLD",
-    "name": "Developer"
-  }
-}
-```
-
-Use the connected target system's alias in place of `DEV-100`. Implement and activate any additional scratchpad actions before invoking them; parameters are input to compiled ABAP routines. Execution Guard authorizes the selected method and can pin approval to its code version when configured. Review the routine's effects when approving it.
+Detailed lifecycle declarations, method signatures, type selectors, paging and invocation examples are supplied by the installed skill and current bundled ABAP references.

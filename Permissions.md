@@ -4,26 +4,52 @@ The `sap-bridge` Web Dashboard provides a dedicated UI to review, approve, and r
 
 ## General security mechanisms
 
-- Connection settings are encrypted and not visible to the agent. 
-
-- Workspace settings and access to raw connection data is protected by user authentication.
-
-- You can lock workspace at any time - this locks both the UI and all agentic tools, until you log in again (the next tool call will fail with "Vault is locked" effectively locking the agent out of SAP or any other `sap-dev` MCP tool)
-
-![Lock Workspace](./images/lock_workspace.png)
-
-- You can enable 2FA for the dashboard (use e.g. Google Authenticator)
+- Sign in to your organization, then unlock the separate encrypted workspace vault. Saved credentials remain protected by its master password and optional vault 2FA. See [[Sign-in and organizations|Sign-in-and-Organizations]].
+- **Lock UI** locks the dashboard while leaving the vault available to authorized agents. **Panic** locks both UI and vault, clears temporary approvals and blocks subsequent SAP calls; requests already running may finish.
+- After restarting the bridge, unlock the vault explicitly. Remembered organization sign-in does not recover its password automatically.
+- Optional **Lock workspace UI when desktop locks** applies to the desktop on the machine running SAP Bridge. It locks the human UI while allowing authorized agent work to continue with the already unlocked vault.
+- Enable vault 2FA using an authenticator such as Google Authenticator when required.
 
 ![2FA](./images/2fa.png)
 
+## Organization feature access
+
+WorkOS sign-in establishes the selected organization and member. Feature availability and role permissions are separate controls: the organization must have the feature enabled **and** the member's assigned roles must grant its permission. A feature flag alone grants no member permission, and a role cannot enable a feature outside the organization's available set.
+
+| Control                               | Responsibility                                                                      | Product effect                                                                                                             |
+| ------------------------------------- | ----------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| Organization and feature availability | WorkOS Administrator                                                                | Sets the organization's maximum feature set and experimental rollouts.                                                     |
+| Membership and role assignments | Authorized organization administrator through **Manage organization** | Invites/removes members and assigns existing roles. Role definitions and the organization feature ceiling remain separately administered. |
+| Workspace vault and target guards     | Workspace user                                                                      | Protects credentials and approves particular SAP objects, endpoints, customizing and executions.                           |
+| Native SAP authorization              | Customer's SAP security administration                                              | Applies backend authorizations in addition to the bridge's controls.                                                       |
+
+Open the external-link icon beside the selected organization for [[Manage organization|Sign-in-and-Organizations#for-organization-administrators]]. This requires the actual `widgets:users-table:manage` permission and online verification; a role name alone or an offline-access grant is insufficient.
+
+The capability groups cover SAP GUI automation, code editing, customizing, reference deployment, tunnel access, code execution, debugging, HTTP via API Guard, OData via API Guard and SAP Notes/external portal access. General read-only SAP exploration remains an authenticated baseline subject to the vault, applicable guards and native SAP authorizations. Readers within a controlled feature, such as SAP Notes, still require that feature.
+
+Dashboard tabs and controls follow the selected account's capabilities. The available MCP tool names stay stable across sign-in and permission changes. Connection status identifies current access and the next required action; every protected call enforces its actual required capabilities. Status and documentation remain available before sign-in.
+
+SAP Bridge evaluates feature availability for the selected organization; user-targeted flags do not raise that organization's ceiling. ATC and Cloudification have independent organization rollout flags and both require Code editing access. For example, enabling ATC for one organization can expose its tab and related tooling while Cloudification remains hidden. These experimental flags use the existing Code editing permission rather than adding separate ATC or Cloudification execution permissions. See WorkOS's [Feature Flags](https://workos.com/docs/feature-flags), [roles and permissions](https://workos.com/docs/rbac/configuration) and [custom roles](https://workos.com/docs/rbac/custom-roles) for the provider's controls.
+
+SAP GUI access is required when the bridge itself automates a GUI action. Without it, Customizing can still use the BC Set workflow; GUI-driven customizing needs both capabilities. Debugging can observe work that a user starts in another SAP client, so it has no blanket bridge GUI dependency. Any bridge-controlled trigger must also satisfy that trigger's own capabilities and guards.
+
+Connection health and telemetry remain visible to signed-in users when execution features, including Tunnel access, are disabled. Internal health checks over an existing tunnel do not grant access to other SAP requests, tunnel management or agent tools. A denied feature is separate from a connection outage.
+
+Membership and feature evidence is refreshed about every five minutes while in use, bounded also by session expiry. Every remembered native sign-in receives up to **12 hours** of outage tolerance after successful online verification, with no additional role permission. The grant is bounded by native and remembered-session deadlines. The dashboard shows **Offline access** and its expiry; a red cloud-off badge beside the signed-in account shows unavailable online verification and its technical details. The bridge retries verification while in use and clears the badge after success. Offline access adds no capabilities: vault, guards and native SAP authorizations remain in force. Local sign-out or confirmed authorization rejection invalidates the grant. Remote changes reach a disconnected client on renewed verification or expiry. New protected work pauses when no valid verification or grant remains; admitted operations may finish safely and release their owned resources.
+
+Use **System → Daemon → Refresh permissions** to request an immediate check. An eligible offline outcome is shown separately from newly refreshed online permissions. See [[Sign-in and organizations|Sign-in-and-Organizations]] for shared sign-in and recovery.
+
+Choosing an organization establishes the feature context; it does not isolate local folders or SAP connections by organization. Use the intended customer workspace, vault and system. See [[Organization context and local workspaces|Sign-in-and-Organizations#organization-context-and-local-workspaces]].
+
 ## Permission request tools
 
-| Tool Name | Description |
-| :--- | :--- |
-| **`sap_request_api_permissions`** | Bulk-requests permissions for multiple raw SAP REST endpoints and specific OData CRUD entity sets by injecting them into the user's Pending Intercepts queue for approval. |
-| **`sap_request_object_permissions`** | Submit 1–100 exact targets in `requests`. Each target is validated and reviewed independently. Use `action` and `batch_id` to inspect or cancel requests and `resubmit: true` to renew terminal requests. |
+| Tool Name                            | Description                                                                                                                                                                                 |
+|:------------------------------------ |:------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **`sap_request_api_permissions`**    | Bulk-requests permissions for multiple raw SAP REST endpoints and specific OData CRUD entity sets by injecting them into the user's Pending Intercepts queue for approval.                  |
+| **`sap_request_object_permissions`** | Submit 1-100 independent Object Guard targets in requests[]. Each item is validated and reviewed separately. Use action/batch_id for status/cancel; resubmit:true renews terminal requests. |
+| **`sap_request_gui_permissions`** | Requests approval for SAP GUI automation in the relevant transactions or maintenance scope. |
 
-Prepare the exact known targets for the next reviewable deployment stage together. Object Guard requests and API Guard endpoint/entity-set requests keep their own scopes; reuse requests that already cover the stage.
+Prepare known targets together for the next reviewable deployment stage. Each Object Guard target is validated and approved independently; an invalid item does not discard valid siblings. Inspect each result, including a partial batch, and approve the resulting pending objects separately. Status/cancel identifies the submission by `batch_id`; `resubmit: true` renews terminal requests while reusing still-pending siblings. API Guard endpoint/entity-set requests retain their own scopes.
 
 ## API Permissions (Pending Intercepts)
 
@@ -39,10 +65,6 @@ Business OData CRUD uses API Guard for the actual system, service, entity set an
 ## Object Permissions (Pending Push & Activate)
 
 Before the agent can push code or activate changes, it must request write access for specific SAP objects. These requests appear in the **Pending Push & Activate** queue.
-
-Open a pending object to review it individually. For a temporary approval or permanent whitelist entry, review the object name, type, package and applicable transport before submitting. You can edit the grant's name, type and package. The original request is resolved only if the approved scope covers it.
-
-Creating or editing a transaction definition (`TRAN`) uses Object Guard. Running a transaction uses SAP GUI Guard. Both approvals can coexist. On the first authenticated unlock after upgrading, ambiguous legacy `TRAN` grants are removed. Request a fresh approval in the appropriate guard if you relied on one of those grants.
 
 ![Object Permissions](./images/object_permissions.png)
 
@@ -65,28 +87,41 @@ The policy covers API references identified by local analysis, including tables,
 
 Turning Cloudification off leaves the separate workspace lint setting, ABAP Unit test-class discovery and function-parameter validation unchanged. See [[Workspace lint and Cloudification|Code-Editing#workspace-lint-and-cloudification]] for check outcomes and source coverage.
 
+## Customizing Guard
+
+Open **Customizing Guard** in the dashboard to review access to customizing tables, maintenance views and view clusters. The same tab handles **BC Set (Headless)** and **GUI Automation (SM30/SM34)** requests. See [[Customizing management|Customizing-Management]] for choosing an engine and planning the change.
+
+1. Select the intended system and inspect the pending target and description. Compare them with the change proposal in your chat. Target permission is broader than the individual rows in that proposal; confirm the intended record changes separately with the agent.
+2. Open the approval action and review **Requested engine** and **Approved engine scope**. Choose **BC Set (Headless)**, **GUI Automation (SM30/SM34)** or **All Engines (GUI & BC Set)** according to the access you intend to grant.
+3. Review the CTS request/task. An existing unambiguous modifiable assignment can be preselected; otherwise choose an appropriate open destination with the transport picker. Client-specific customizing requests must belong to the target client. Check any proposed assignment before approving.
+4. Choose the intended authorization duration or permanent approval and grant access. Review or revoke it afterward in **Active temporary access** or **Permanent whitelists**.
+
+Engine scope, organization features and native SAP authorization are separate controls. BC Set maintenance can run without GUI automation access; GUI-driven maintenance also needs that feature. Dedicated customizing operations retain Customizing Guard and CTS checks; separately requested general GUI navigation uses SAP GUI Guard. Native table/view, change and cross-client checks remain in force. See [[transport-release invalidation|Permissions#cts-transport-request-release-auto-invalidation]] when an approved CTS destination is released.
+
 ## SAP GUI Guard (Pending Customizing, Table Maintenance & Transactions)
 
-Before the agent can modify customizing views, edit tables via SM30/SM34, or execute general SAP transaction codes, it must request permissions. These requests appear in the **SAP GUI Guard** queue in the Web Dashboard.
+Open **SAP GUI Guard** to review general transaction access and non-customizing SM30/SM34 table-maintenance permissions. Customizing target and engine approvals appear in the separate [[Customizing Guard|Permissions#customizing-guard]] tab; review any separately requested GUI navigation here.
 
 ### Three-Tier Governance Scopes
-The SAP GUI Guard enforces granular, scope-specific governance across three distinct access tiers:
 
-* **`CUSTOMIZING`**: Mutating configuration changes requiring CTS Transport Requests (e.g. SPRO activities, customizing tables, view clusters).
-  * **Automatic Lock Detection & Pre-Binding**: When the agent attempts customizing, `sap-bridge` automatically detects any active unreleased CTS transport locks on the target object in SAP and pre-binds the assigned transport request in the Web UI approval queue.
-  * **CTS Transport Enforcement**: Approvals require an active, open CTS transport request.
+Maintenance and transaction access use three scopes across the two guard tabs:
+
+* **`CUSTOMIZING`**: Configuration changes reviewed in [[Customizing Guard|Permissions#customizing-guard]], with the target, engine scope and applicable CTS assignment. Review a preselected existing assignment or select the intended open transport before approval.
 * **`TABLE_MAINT`**: Maintenance of non-customizing application or configuration tables and view clusters via SM30/SM34 without transport request assignment.
   * Grants direct database maintenance permissions without prompting for or requiring a CTS transport request.
 * **`TRANSACTION`**: General SAP transaction code access (e.g., `RZ11`, `SE16`, `SU01`, `SPRO`).
   * Protects against unauthorized dynpro transitions and arbitrary transaction calls while enabling the agent to work autonomously once approved.
 
 ### Halt-in-Place & Safe Retreat Protocol
+
 * **Halt-in-Place**: If an unwhitelisted transaction is called directly or reached mid-flow via `CALL TRANSACTION`, the engine halts immediately in place on the active dynpro without sending `/n` or aborting the transaction stack. It returns a structured `UNAUTHORIZED_TRANSACTION` error so the agent can stay on screen while requesting user permission.
 * **Safe Retreat Actions**: On unwhitelisted screens, navigation actions that exit or back out (`VKey 3` Back, `VKey 12` Cancel, `VKey 15` Exit, and `/n` / `/N`) are always permitted through. This guarantees the agent can cleanly back out to a safe screen without triggering authorization blockers.
 * **`SESSION_MANAGER` Exemption**: The initial SAP Easy Access screen (`SESSION_MANAGER`) is auto-whitelisted on all systems.
 
 ### CTS Transport Request Release Auto-Invalidation
+
 To prevent agents from modifying objects or tables under closed or released transports:
+
 * Whenever an agent runs into an object or customizing permission check, `sap-bridge` queries SAP table `E070` to verify the active status of the assigned transport request or task.
 * If the transport request or task has been released (`TRSTATUS = 'R'` or `'O'`) or if its parent request is released, the permission is **immediately invalidated**—purging both the temporary approval and any permanent whitelist rules bound to that transport.
 * The tool call immediately fails-fast, alerting the agent that the assigned transport request was released in SAP CTS and automatically re-enqueuing the request into the Web UI so the user can re-approve it with an active, modifiable transport.
@@ -108,14 +143,14 @@ To manage multi-system landscapes securely:
 
 * **System-Specific Partitioning**: The dashboard isolates access permissions by SAP System Client ID.
 * **System Filter Tab**: Users can filter active and permanent permission tabs by specific SAP system IDs to easily audit permissions for different environments (e.g., development vs. QA).
-* **Scope Filter & Badges**: The SAP GUI Guard view provides interactive scope filtering (`All Scopes`, `Customizing`, `Table Maint`, `Transactions`) with color-coded badges for rapid visual triage.
-* **SameSite Session Security**: All dashboard administrative session cookies enforce `SameSite: Lax` rules to protect user authentication states.
+* **Scope Filter & Badges**: SAP GUI Guard offers **All Scopes**, **Transactions** and **Table Maint (Direct DB)** filters with scope badges. Review customizing targets and engines in the separate [[Customizing Guard|Permissions#customizing-guard]] tab.
+* **Browser Session Security**: Dashboard sessions use scoped cookies and same-origin checks for state-changing requests. Organization identity and vault unlock remain separate checks.
 
 ## Available MCP Tools
 
-| Tool Name                                 | Description                                                                                                                            |
-|:----------------------------------------- |:-------------------------------------------------------------------------------------------------------------------------------------- |
-| **`sap_request_api_permissions`**         | Bulk-requests permissions for multiple raw SAP REST endpoints and specific OData CRUD entity sets by injecting them into the user's Pending Intercepts queue for approval. |
-| **`sap_request_object_permissions`**      | Requests independent Object Guard approvals for exact targets specified by staged file path or object name and type. |
-| **`sap_request_gui_permissions`**         | Requests SAP GUI automation permissions for transactions, table maintenance, or customizing from the user. |
-| **`sap_request_customizing_permissions`** | Requests customizing write permissions. Specify the execution engine for this request; the user may approve the requested technology or All Engines in the Dashboard. |
+| Tool Name                                 | Description                                                                                                                                                                                 |
+|:----------------------------------------- |:------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **`sap_request_api_permissions`**         | Bulk-requests permissions for multiple raw SAP REST endpoints and specific OData CRUD entity sets by injecting them into the user's Pending Intercepts queue for approval.                  |
+| **`sap_request_object_permissions`**      | Submit 1-100 independent Object Guard targets in requests[]. Each item is validated and reviewed separately. Use action/batch_id for status/cancel; resubmit:true renews terminal requests. |
+| **`sap_request_gui_permissions`**         | Requests SAP GUI automation permissions for transactions, table maintenance, or customizing from the user.                                                                                  |
+| **`sap_request_customizing_permissions`** | Requests customizing write permissions. Specify the execution engine for this request; the user may approve the requested technology or All Engines in the Dashboard.                       |

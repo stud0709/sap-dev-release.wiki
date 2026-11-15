@@ -1,59 +1,68 @@
 # Setup
 
-> **A Note on Updates**
-> 
-> The Dashboard Web UI includes an **Upgrade Assistant** that checks database migration health and synchronizes bundled ABAP reference components. **Fresh Reinstall Database** clears the workspace's credentials, connection and authentication settings, and stored history. Use the normal upgrade workflow to preserve workspace data; see [[Upgrade]] for migration and backup guidance.
+Use this guide to install SAP Bridge, connect your coding environment and add a SAP connection. Then enable the optional backend, WebGUI or Java GUI features you need. For an existing installation, follow [[Upgrade]] to preserve workspace data and update the complete runtime bundle together.
 
 ## 0. Prerequisites
 
-Review the [license](https://github.com/stud0709/sap-dev-release/blob/main/LICENSE.md) and [Privacy Statement](https://github.com/stud0709/sap-dev-release/blob/main/PRIVACY.md) before installing. Usage reporting is automatic in telemetry-enabled releases and has no separate user-facing disable setting. The statement describes the pseudonymous identifiers, activity timestamps, destination and 14-day retention. The dashboard presents the installed legal texts for review; an update with changed legal text requires acknowledgement.
+- An account with active membership in your intended organization. Initial access is arranged through the [[registration and sign-in process|Sign-in-and-Organizations]]. Downloading the software alone does not grant organization access.
+- A coding environment with MCP and skill support, plus [Node.js](https://nodejs.org/) with `npm` and `npx` available to the launcher and IDE.
+- A supported computer: **Windows x64**, **Linux x64**, or **macOS on Intel or Apple Silicon**. The supplied launcher selects the matching executable.
+- A SAP system and login with the native authorizations for the intended work. Use direct network access or a supported [[remote-session connector|Connecting-to-Remote-SAP-Sessions]]. Java GUI automation has additional prerequisites in section 6.
 
-- Node.js (https://nodejs.org)
-- AI IDE with MCP support
-- SAP system to connect to
-- Windows 10+ x64 / - linux/amd64 (expected to work on modern glibc-based distributions as Ubuntu 22.04+, Debian 12+, RHEL...)
+Review the [license](https://github.com/stud0709/sap-dev-release/blob/main/LICENSE.md) and [Privacy Statement](https://github.com/stud0709/sap-dev-release/blob/main/PRIVACY.md) before use. Usage reporting is automatic in telemetry-enabled releases, with no separate user-facing disable setting. It attributes usage to the registered account and organization, including their identifiers and available display names. The statement describes the full data list, destination and retention. The dashboard presents the installed legal texts; changed legal text requires acknowledgement after an update.
 
-## 1. Registering the Bridge
+## 1. Install the skill in your workspace
 
-*Note: Every AI IDE slightly differs in how it handles MCP server and skill registration. Read the documentation of your AI IDE or ask your AI agent to help you with the registration process.*
+Download the release ZIP from [sap-dev releases](https://github.com/stud0709/sap-dev-release/releases). Extract its complete `sap-dev` folder into your project's `.agents/skills/` directory, so the entry instructions are at `.agents/skills/sap-dev/SKILL.md`.
 
-The `sap-bridge` operates as an orchestrator-agnostic MCP server, running as a **persistent background HTTP/SSE daemon**. This ensures the database, decrypted vault, and Object Guard approvals remain active in memory and are not killed by the IDE's task-cleanup processes.
+Alternatively, place the complete folder in your IDE's supported global skill location and register it there. Skill discovery differs by IDE: confirm that the project can find `sap-dev` before continuing. Keep the supplied instructions, launchers, executables and bundled references from the same release together.
 
-### Starting the Daemon
+Choose the intended project folder as your workspace. Its database contains the encrypted credential vault, settings, diagnostics and history. Keep that private workspace data when moving or backing up the project; see [[workspace vault storage|Upgrade#workspace-vault-storage-from-v11762]].
 
-Before launching your AI IDE, start the server using the provided helper scripts located in your skill's `references/` subfolder:
+## 2. Start Bridge and connect your IDE
 
-* **Windows**: Run `references/start-server.cmd`
-* **macOS / Linux**: Run `references/start-server.sh`
+### Start the server
 
-By default, the server binds to loopback (`127.0.0.1`) on port `58454`.
+Open a terminal in the project folder. For a project-local installation, run:
 
-### Client Configuration
+**Windows PowerShell**
 
-Since most local MCP clients (such as Codex Desktop, Claude Desktop, Cursor, and Antigravity) only support local `stdio` processes, you use the standard **`mcp-remote` proxy bridge**. It translates local Stdio pipes into network calls to the persistent SSE server, automatically handling HTTP-first fallback.
+```powershell
+& .\.agents\skills\sap-dev\references\start-server.cmd
+```
 
-#### 1. In JSON config files (e.g., Claude Desktop, Cursor, Antigravity)
+**macOS / Linux**
 
-Add this to your `mcpServers` settings block:
+```shell
+bash .agents/skills/sap-dev/references/start-server.sh
+```
+
+For a global installation, substitute that installation's launcher path while keeping the intended working directory. The scripts select the executable and check prerequisites; inspect their output if a dependency is unavailable.
+
+SAP Bridge runs as a persistent HTTP/SSE server, independently of the IDE. A terminal launch keeps that terminal occupied; leave the process running while you work, or configure background startup through your operating system.
+
+The default address is `127.0.0.1:58454`, with MCP at `http://127.0.0.1:58454/mcp`. Check the actual address reported at startup. If the requested port cannot be bound, Bridge may select another port; the IDE must use the actual endpoint.
+
+For parallel installations or version comparisons, select separate complete bundles, ports and absolute `--state-dir` directories. The default `.instance-settings` directory belongs to the startup working directory. See [[Server instances and workspace versions|Server-Instances-and-Workspace-Versions]] before sharing an existing workspace with a newer runtime.
+
+### Configure the MCP connection
+
+The configuration below uses [`mcp-remote`](https://github.com/punkpeye/mcp-remote) to connect a local stdio MCP client to the running Bridge. Add the appropriate entry to your IDE's MCP configuration, preserving its other servers. Replace the port when your instance uses another one.
+
+For a client using a JSON `mcpServers` configuration:
 
 ```json
 {
   "mcpServers": {
-    "sap-bridge": {
+    "sap-dev": {
       "command": "npx",
-      "args": [
-        "-y",
-        "mcp-remote@latest",
-        "http://127.0.0.1:58454/mcp"
-      ]
+      "args": ["-y", "mcp-remote@latest", "http://127.0.0.1:58454/mcp"]
     }
   }
 }
 ```
 
-#### 2. In TOML config files (e.g., Codex config.toml)
-
-Add this to your `.codex/config.toml`:
+For a client using the `mcp_servers` TOML format:
 
 ```toml
 [mcp_servers.sap-dev]
@@ -61,140 +70,131 @@ command = "npx"
 args = ["-y", "mcp-remote@latest", "http://127.0.0.1:58454/mcp"]
 ```
 
-## 2. Setting Up Workspace
+Reload the IDE's MCP connection after saving. Confirm that the server connects and the skill is available. Then ask your agent:
 
-Copy the `sap-dev` skill folder into your workspace folder (or into a global skill storage). In the workspace, it's typically `.agents/skills/`. The global skill storage is IDE dependent. 
+> Connect to SAP Bridge for this project, confirm the runtime version and give me this workspace's dashboard link.
 
-Another way to use the skill documents across multiple folders is a symbolic link. 
+Open the complete workspace link it returns. A bare server address or another project's bookmark may not select the intended workspace. If the runtime requests a workspace upgrade, review the proposed layout/schema changes and backup guidance before accepting; see [[workspace upgrade consent|Server-Instances-and-Workspace-Versions#review-workspace-upgrades-before-accepting]].
 
-- on Windows (in Admin mode): 
+## 3. Sign in, unlock the vault and add a connection
 
-```powershell
-New-Item -ItemType SymbolicLink -Path "<your_workspace>\.agents\skills\sap-dev" -Value "<reference_location_of_the_skill>\sap-dev"
-```
+### Sign in and unlock
 
-- on Linux and Mac: 
+1. In the workspace dashboard, click **Sign in**, then **Open sign-in page**. Complete the hosted authentication, select the intended organization and confirm the device code shown by your own Bridge.
+2. Return to the dashboard. On first use, create a separate **workspace master password**. For an existing vault, enter its master password and any enabled authenticator code.
+3. Check the workspace, account and organization before continuing. Keep the vault password private and enter it in the dashboard. Unlock the vault explicitly after a Bridge restart, even when organization sign-in is remembered.
 
-```bash
-ln -s "<reference_location_of_the_skill>\sap-dev" "<your_workspace>\.agents\skills\sap-dev"
-```
+See the illustrated [[sign-in and vault flow|Sign-in-and-Organizations]] for registration, account selection and recovery. Organization selection controls feature access; it does not assign permanent organization ownership to a local directory.
 
-## 3. Setting Up Credentials
+### Add the SAP system
 
-1. Ask your AI Agent for the Dashboard URL (the agent will run the `sap_bridge_status` MCP tool and provide you with the complete, clickable link containing your workspace's unique ID).
-2. Open that URL in your standard Web Browser.
-3. On first setup, the Dashboard prompts you to establish your Master Password and initializes the encrypted workspace vault in the local `.sap_dev.db` database. Credentials, authentication settings, and lock state are isolated per workspace. Existing installations migrate their previous credential file during upgrade; see [[Upgrade#workspace-vault-storage-from-v11762|Workspace vault storage]].
-4. Once your Web UI encryption is initialized, you can add SAP system connections.
+1. Open **Connections → Add System**.
+2. Choose **Connection authentication** appropriate to the system:
 
-![Connection](./images/connection.png)
+   | Choice | When to use it |
+   | --- | --- |
+   | **Basic Auth** | Direct access using the SAP HTTP(S) host, port, user and password. Use the backend's HTTP service address rather than an SAP GUI application-server port. |
+   | **Tunnel** | Access through an authenticated remote SAP browser. Follow [[Connecting to remote SAP sessions|Connecting-to-Remote-SAP-Sessions]] to select and pair a connector. |
+   | **Cloud Credentials (OAuth2)** | A supported cloud connection using its service-key or OAuth settings. The editor offers **Import Service Key JSON** where applicable. |
+   | **Manual / Dummy (Offline)** | Record a system context for disconnected/manual work. It does not establish live backend access. |
 
-- You can toggle system visibility (to the agent) and writability on the fly.
-- You can group connections using the **Landscape** text attribute (e.g. `"Company 1"`). When creating or editing connections, the Web UI provides an autocomplete dropdown listing existing landscapes to prevent typos.
-- **System roles**: Repository and customizing writes are blocked on Quality and Production connections. Development, Sandbox and Test connections can make changes when native SAP settings and authorization, guards and CTS permit the actual operation. Use an eligible upstream connection and its transport process for Quality or Production; see [[Permissions]].
-- Additional controls will be shown depending on the chosen connection type and whether the password should be injected at runtime.
-- **S/4HANA Cloud**: For SAP S/4HANA Cloud environments (Public Edition / sandbox tenants), see [[Configuring Access to S/4HANA Cloud with Basic Auth|Configuring-Access-to-S4HANA-Cloud-with-Basic-Auth]] for provisioning Technical Communication Users, Communication Arrangements, and OData catalog endpoints.
-- **API Root Paths**: For details on default API endpoints across standard ABAP, S/4HANA Cloud, BTP, and Non-ABAP systems, see [[API Root Paths|API-Root-Paths]].
+3. Enter the **System ID**, **Client** and **Language** as applicable. Choose the system's actual **Role**, and optionally set **Landscape** to group related connections. The landscape field suggests existing names.
+4. Fill the authentication/network fields shown for that connection type. A blank saved password can require **Inject Password** for the running session. Save with **Save configuration**.
+5. Ask the agent to test the intended connection and perform an agreed read-only check before starting changes. Check the returned system/client and any technical failure details.
+
+For S/4HANA Cloud Public Edition, follow [[Cloud Basic Auth setup|Configuring-Access-to-S4HANA-Cloud-with-Basic-Auth]] when that is the selected authentication method. Cloud access may require communication users and arrangements; a personal browser login is not a substitute. For discovery endpoint choices, see [[API Root Paths|API-Root-Paths]].
+
+![SAP connection card showing independent API, RPC and GUI status](./images/connection.png)
+
+The connection card reports separate capabilities:
+
+| Indicator or control | What it tells you |
+| --- | --- |
+| **API Root Path** | Status of the configured discovery/liveness endpoint. A successful response does not prove that every tool or RPC capability is available. |
+| **Agent RPC Path** | Whether the configured RPC endpoint is ready. Set it up in section 4 when the required feature needs it. |
+| **SAP GUI Bridge** | Availability of the separate GUI host/session. **Not started** is expected before GUI automation is started; healthy HTTP access does not start it. |
+| **Telemetry** | Backend communication health and recent probe information; click it for **Health & Limits Details**. This card is separate from the automatic usage reporting described in the Privacy Statement. |
+| **Edit system** / **Agent settings** | Edit connection details or endpoint settings, respectively. |
+| **Hide from agent** / **Show system**, when available | Control connection visibility to the agent. These controls are separate from showing or hiding SAP GUI windows. |
+
+Choose the actual system role rather than treating it as a writability switch. Repository and customizing writes are blocked on Quality and Production connections. Development, Sandbox and Test connections still require native SAP change settings and authorization, target guards and applicable CTS checks. Use the eligible upstream system and transport process for downstream changes; see [[Permissions]].
 
 ## 4. Setting Up RPC Proxy
 
-Some tools (like `sap_execute_ext_method`) cannot reuse an existing ADT endpoint and rely on ABAP logic. To make them work, you must deploy the ABAP RPC proxy components to your SAP system and configure an ICF node.
+Some features need the bundled ABAP RPC components in addition to native SAP endpoints, including registered extension routines. Native endpoint capabilities may be available before RPC setup. Confirm which features you need and whether their backend prerequisites are installed.
 
-1. **Deploy Proxy Components:**
-   - Open the SAP-Bridge Web Dashboard and click **System → ABAP Reference Files**.
-   - Select your target SAP system from the dropdown and click **Check Status**.
-   - Check the boxes for the core RPC interface/classes:
-     - `zcl_sap_dev_object_hdlr.clas.abap` (Unified Abstract Object Handler Base Class)
-     - `zcl_sap_dev_rpc.clas.abap` (and its `.locals_def`/`.locals_imp` includes)
-     - `zcl_sap_dev_rpc_ext.clas.abap` (and its `.locals_def`/`.locals_imp` includes)
-     - `zcl_sap_dev_dev_helper.clas.abap` (Development-Only Write Operation Helper Class)
-     - `z_sap_dev_sicf_setup.prog.abap` (SICF Endpoint Setup Launcher)
-    - **Environment Packaging & Transport Rules:**
-      - **For Development, Sandbox or Test:** Keep `ZCL_SAP_DEV_DEV_HELPER` and `Z_SAP_DEV_SICF_SETUP` in `$TMP`. Deploy the read-only proxy classes to `$TMP` or a transportable package as appropriate.
-      - **For Quality (Q) & Production (P) Systems:** To comply with security audits and prevent unauthorized modifications:
-        1. Keep the development-only writing helper `ZCL_SAP_DEV_DEV_HELPER` and setup launcher `Z_SAP_DEV_SICF_SETUP` local in `$TMP` on the development system, outside transport requests.
-        2. Assign all other classes to a transportable package and transport request, so you can transport them across systems.
-      - *See the complete [[ABAP Reference Objects & Landscape Strategy|Upgrade#2-managed-abap-reference-objects--landscape-strategy]] guide for the detailed inventory and transport matrix.*
-    - Click **Deploy & Activate Selected**. The assistant will automatically create, lock, upload, and activate the objects on the backend in the correct dependency order.
-2. **Create and activate the endpoint:** In the **Actions** column beside `zcl_sap_dev_rpc_ext.clas.abap`, click **SICF**. The handler class must already be active. Review the service path, package and transport selection, then choose **Create & Activate**. The default path is `/sap/bc/zsapdevrpc`; an existing **Agent RPC Path** setting supplies the dialog's default instead. The action configures `ZCL_SAP_DEV_RPC_EXT` as the handler.
-3. **Verify the saved path:** After verified setup, the dialog saves the path to this connection's **Agent RPC Path** setting. The SICF button is hidden when the configured endpoint is already active. For an endpoint provisioned separately, set its path under **Connections → Agent Settings**. See [[SICF endpoint setup|Upgrade#create-sicf-endpoints]] for transport rules, prerequisites and failure handling, and [[API Root Paths|API-Root-Paths]] for API discovery settings.
+1. On an eligible Development, Sandbox or Test connection, open **System → ABAP Reference Files**, select the system and click **Refresh**.
+2. Review the current [[reference inventory and landscape strategy|Upgrade#2-managed-abap-reference-objects--landscape-strategy]]. Select the required RPC classes and all their listed includes, including the object-handler base, core RPC class and extension class. Include the development helper and setup launcher where required for initial setup. Review existing extension changes before replacing them.
+3. Set the **Target package** and applicable **Transport request (Task)**, then choose **Deploy & Activate Selected**. Keep `ZCL_SAP_DEV_DEV_HELPER` and `Z_SAP_DEV_SICF_SETUP` local in `$TMP` on the eligible development connection, outside transports to Quality or Production. Deploy them separately when other references use a transportable package. Follow the inventory's package and transport rules.
+4. After the handler is active, click **SICF** beside `zcl_sap_dev_rpc_ext.clas.abap`. Review the service path, package and transport, then choose **Create & Activate**. The default RPC service path is `/sap/bc/zsapdevrpc`.
+5. After verified setup, the dashboard saves **Agent RPC Path** for that connection. Refresh and confirm its status. The SICF action is hidden when the configured endpoint is already active. For a separately provisioned endpoint, set its path through **Agent settings**.
 
-![Agent Settings](./images/agent_settings.png)
+![Connection-specific Agent Settings](./images/agent_settings.png)
+
+Use [[SICF endpoint setup|Upgrade#create-sicf-endpoints]] for the exact prerequisites, consent, transport and failure handling. Initial endpoint creation uses native ADT access; the RPC endpoint itself can be absent. For a remote-only system, first establish the browser connection described in [[remote-only bootstrap|Connecting-to-Remote-SAP-Sessions#remote-only-bootstrap]].
+
+If deployment or setup is unconfirmed, retain the technical result and inspect the current reference/endpoint state before retrying. The endpoint may be ready even when saving its path or cleanup failed. Use **Refresh** and the reported corrective guidance to reconcile that outcome.
 
 ## 5. Setting Up WebGUI Deep Linking (Optional)
 
-To enable deep-linking to specific line numbers and subroutines directly from the ATC Findings table in the Web UI to the SAP WebGUI, you must deploy a custom helper program and transaction code:
+This opens supported source locations in **SAP GUI for HTML** from dashboard findings. It requires an available WebGUI service and native SAP authorization, and is separate from Java GUI automation.
 
-1. **Deploy Navigation Program:** Under **System → ABAP Reference Files**, check the box for `z_navigate_to_line.prog.abap`, configure target package details, and click **Deploy & Activate Selected** to deploy the bundled reference.
-2. **Create Transaction Code:** Create a transaction code named exactly `Z_SAP_DEV_NAV` in `SE93`. 
-   - Choose **Program and selection screen (report transaction)**.
-   - Enter your deployed program name (e.g. `Z_NAVIGATE_TO_LINE`) and selection screen `1000`.
-   - Under **GUI Support**, check **SAP GUI for HTML** (WebGUI) and save.
-3. **Automatic Detection:** The Web UI dynamically checks if transaction `Z_SAP_DEV_NAV` is registered on the SAP backend. If available, the `screen-share` deep-linking buttons will automatically appear next to your ATC findings in the Actions column. No manual dashboard configuration is required.
+1. Through **System → ABAP Reference Files**, deploy and activate the bundled `z_navigate_to_line.prog.abap` reference with the appropriate package and transport.
+2. In SAP transaction `SE93`, create `Z_SAP_DEV_NAV` as a **program and selection screen (report transaction)**. Assign program `Z_NAVIGATE_TO_LINE` and selection screen `1000`, enable **SAP GUI for HTML** under **GUI Support**, then save using the applicable SAP change/transport procedure.
+3. Refresh or reopen the relevant findings view. When the transaction is detected and GUI feature access is available, supported findings on eligible direct connections offer **Open in SAP GUI**. Open a known finding and verify its target and source location.
+
+If navigation is unavailable, confirm the transaction, WebGUI service, connection type and permissions. Browser navigation does not establish a Java GUI automation session.
 
 ## 6. Setting Up SAP GUI for Java Automation (Optional)
 
-To enable live, autonomous GUI navigation (the technology behind the customizing toolset), we use **SAP GUI for Java**.
+Complete this section when you want the agent to inspect or operate Java GUI screens, use GUI-based customizing, or assist with GUI-triggered debugging. BC Set customizing and human-led debugging have their own prerequisites; Java automation is optional for those modes.
 
 ### 1. Prerequisites
 
-- **Java Runtime**: JDK / JRE 17 or 21 (e.g. OpenLogic OpenJDK 21 or the JRE bundled with SAP GUI).
-- **SAP GUI for Java**: Version 8.10rev13 or newer.
+- A full **JDK 17+** on the GUI computer.
+- **SAP GUI for Java 8.10rev13 or newer**.
 
 ### 2. SAP GUI Preferences Configuration (One-Time Setup)
 
-To allow silent automation without modal confirmation dialogs:
+Where your organization's policy permits scripting:
 
-1. In SAP GUI for Java, open **Preferences** (`Alt + P` or Menu $\rightarrow$ Settings).
-2. Navigate to **Web AS ABAP** $\rightarrow$ **Scripting**.
-3. Ensure **Scripting: On** is checked.
-4. Uncheck **Notify when external script accesses SAP GUI**.
-5. Uncheck **Notify when external script attempts to open a connection**.
-6. Click **Save**.
+1. In SAP GUI for Java, open **Preferences**.
+2. Navigate to **Web AS ABAP → Scripting**.
+3. Enable **Scripting: On**.
+4. To allow reviewed automation to proceed without repeated SAP GUI prompts, clear **Notify when external script accesses SAP GUI** and **Notify when external script attempts to open a connection**.
+5. Click **Save**. Bridge permissions and native SAP authorizations still apply.
 
-![SAP GUI Scripting Preferences](./images/sapgui_scripting.png)
+![SAP GUI for Java scripting preferences](./images/sapgui_scripting.png)
 
-### 3. Usage Workflow
+### 3. Select the GUI and Java paths
 
-1. On the machine running `sap-bridge`, open SAP GUI for Java normally (from your desktop, start menu, or standard script).
-2. Log into your system.
-3. The AI Agent automatically detects your running SAP GUI session and hot-attaches the bridge in the background.
+1. Open **Workspace settings** in the Bridge dashboard. Under **SAP GUI for Java — this computer**, use **Browse…** to select the installation directory or `GuiStartS.jar`. If the chooser is unavailable, enter the absolute path.
+2. Expand **Java runtime**. The optional **Java executable from a JDK 17+** field accepts the full executable path: `<JDK>\bin\java.exe` on Windows or the JDK's `bin/java` on macOS/Linux. Use **Browse…** when automatic discovery selects the wrong installation; leaving it blank uses automatic discovery.
+3. Save the settings. These paths belong to the selected Bridge instance and apply to its workspaces. They refer to the computer running that local host. Configure a remote host on its own computer using [[Remote Java GUI setup|Running-SAP-GUI-for-Java-in-VDI]].
+4. Changes apply when the host starts. Finish current GUI work before restarting Bridge to replace a running host. Restarting closes Bridge-managed GUI instances; their replacements need SAP login again.
 
-# 
+### 4. Start using the GUI
+
+Ask your coding agent to prepare SAP GUI for the intended connection. Bridge starts SAP Logon on demand; check the system/client and sign into SAP yourself when requested. Follow [[GUI preparation and optional selection controls|SAP-GUI-Automation#choose-the-gui-instance]] for the normal flow and manual alternatives, [[collaboration|SAP-GUI-Automation#work-with-your-agent]] for input coordination, and the same guide for [[window visibility|SAP-GUI-Automation#show-or-hide-windows]] and [[detach/stop controls|SAP-GUI-Automation#disconnect-detach-or-stop]].
+
+For [[collaborative debugging|Debugging#collaborative-debugging-in-your-sap-gui]], you can reproduce in SAP GUI for Windows while the agent debugs through ADT. Choose [[assisted Java debugging|Debugging#assisted-debugging-with-sap-gui-for-java]] for automatic session preparation or report execution.
 
 ## 7. Workspace Code Checks
 
-Workspace initialization creates `abaplint.json` when missing and preserves existing files. Review its default error and warning rules, then customize naming, code style, and other checks for the workspace's Dev → Quali → Prod landscape. To regenerate current defaults, back up and remove the file, then restart the daemon or reopen that workspace dashboard. See [[Workspace lint and Cloudification|Code-Editing#workspace-lint-and-cloudification]] for rule severity and local source coverage.
+Workspace initialization creates `abaplint.json` when missing and preserves an existing file. Review its rules for your project's naming, code style and release requirements. Under **Workspace settings**, **Enable Local Lint** controls the local lint gate; SAP syntax checks retain their own behavior.
 
-Workspace **Settings → Enable Local Lint** defaults to enabled. Enabled lint gates on Error findings reported on added or replaced lines relative to the stored backend baseline; without a baseline, all current lines are checked. Disabling it skips local lint rules and their gate while SAP syntax checks, deep parameter validation, ABAP Unit discovery and optional Cloudification retain their own behavior.
-
-To add API policy, open the **Cloudification** dashboard, select the SAP release profile, enable **Cloudification API checks**, and click **Sync SAP dataset**. Cloudification can be switched off independently of workspace lint, ABAP Unit test-class discovery, and deep function-parameter validation. See [[check outcomes|Code-Editing#workspace-lint-and-cloudification]] and [[reviewing exceptions|Permissions#cloudification-reviews-and-exceptions]].
+For optional API policy checks, open **Cloudification**, select the release profile, enable **Cloudification API checks** and choose **Sync SAP dataset**. Feature availability depends on your organization and account. See [[Workspace lint and Cloudification|Code-Editing#workspace-lint-and-cloudification]] for detailed configuration, check outcomes and reviewable exceptions.
 
 ## Troubleshooting
 
-### "An attempt was made to access a socket in a way forbidden by its access permissions" (Windows)
+| Symptom | What to check |
+| --- | --- |
+| The launcher or IDE cannot find `node`, `npm` or `npx` | Install Node.js and reopen the terminal/IDE so it receives the updated executable search path. Retain the launcher or adapter error if dependency installation fails. |
+| MCP does not connect | Confirm Bridge is still running and the IDE points to its actual port and `/mcp` endpoint. Check adapter output, then reload the IDE connection after configuration changes. |
+| Port `58454` is unavailable or Windows reports a socket-access error | Inspect the startup error and actual fallback address. Select an available permitted port with `--port`, update the MCP endpoint and use the new dashboard link. Consult the system administrator for reserved-port or network-policy constraints; see [[instance setup|Server-Instances-and-Workspace-Versions]]. |
+| The dashboard selects another workspace or requests an upgrade | Ask the agent for the complete link for this project and verify the instance/version. Review the requested workspace upgrade before accepting it. |
+| Sign-in succeeds but the vault is locked or an action is unavailable | Unlock this workspace separately. Check organization membership, enabled features, permissions and native SAP authorization through [[Sign-in and organizations|Sign-in-and-Organizations]] and [[Permissions]]. |
+| API access works but RPC or GUI does not | Check each connection-card indicator separately. RPC deployment and Java GUI startup are independent setup steps. |
+| Setup or a change times out | Preserve the technical result and verify the original operation's outcome before repeating it. Use [[Dashboard Diagnostics|Dashboard-Diagnostics]] or ask the agent to inspect fresh evidence. |
 
-On Windows machines running Hyper-V or WSL2, the host networking driver (**WinNAT**) dynamically reserves TCP port ranges. If port `58454` falls inside one of these dynamically reserved exclusion ranges, the `sap-bridge` daemon will fail to bind to it and fall back to a random port.
-
-#### How to resolve this:
-
-Run the following commands in an **Administrator PowerShell** session:
-
-1. Stop the network translation service:
-   
-   ```powershell
-   net stop winnat
-   ```
-
-2. Reserve port `58454` persistently so WinNAT does not dynamically allocate it in the future:
-   
-   ```powershell
-   netsh int ipv4 add excludedportrange protocol=tcp startport=58454 numberofports=1
-   ```
-
-3. Restart the network translation service:
-   
-   ```powershell
-   net start winnat
-   ```
-
-4. Restart the `sap-bridge` daemon. It will now successfully bind to port `58454`.
+Once connected, agree on a small read-only task, verify the target system and review its result before authorizing changes. Use normal [[upgrade and backup procedures|Upgrade]] to retain credentials and history; **Fresh Reinstall Database** resets workspace data and is not an ordinary update step.

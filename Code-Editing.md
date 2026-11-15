@@ -1,83 +1,141 @@
-# Code Editing Tools
+# Editing ABAP code
 
-This set of tools enables the agent to effectively edit and syntax-check ABAP sources. The editing workflow:
-- Fetch the file from SAP
-- Edit and check syntax in a **local** file
-- **With write permission**: push, activate. **Without write permission**: the user is responsible for pushing the source to SAP
-- **Automated Shell Creation**: Stage the appropriate metadata or source artifact, then include its exact returned path in `sap_push(source_file_paths: ["..."])`. Dictionary metadata can establish a missing backend shell. Create classes through the returned native template workflow, which verifies the backend shell before reporting success. Classic Dynpro screens are represented and edited locally.
-- Every code push is recorded in the internal version control system. 
+SAP Bridge helps you develop ABAP with your coding agent while keeping drafts available locally and SAP changes under your control. You can ask it to explain existing code, prepare a change, check it against SAP, and save and activate the reviewed result when permissions allow.
 
-![Version Control](./images/version_control.png)
+## What you can do
 
-- You can diff the versions and restore them to SAP system whenever needed.
+| Capability | What you can ask for |
+| --- | --- |
+| Understand and change existing code | Explain a class or report, prepare a focused correction, or refactor an agreed part of it. |
+| Create supported objects | Prepare new repository objects from the target system's available templates, using an existing package and the agreed transport. |
+| Work beyond main ABAP source | Edit supported class includes, test classes, text elements, translations, classic screen definitions and Dictionary source. Availability depends on the target SAP system. |
+| Check a proposed change | Run local rules, SAP syntax validation, function-parameter checks and optional API-policy checks. Request [[ATC findings|Processing-ATC-Findings]] or ABAP Unit tests where appropriate. |
+| Review and recover versions | Compare recorded changes in the dashboard and restore an earlier supported source version as an inactive SAP draft. |
 
-![Diff](./images/diff.png)
+For example:
 
-## Available MCP Tools
+> In the development system, investigate this report and prepare a fix for the incorrect total. Explain the diff and check results before saving. Include a regression test, and ask me before running it.
 
-| Tool Name | Description |
-| :--- | :--- |
-| **`sap_activate_object`** | Activates the explicit targets array together on one SAP system and returns native diagnostics plus individual outcomes. A single target is a list of one. |
-| **`sap_check_syntax`** | Runs a native ADT syntax check matching Eclipse engine logic to validate ABAP or native DDIC DDL source without saving. |
-| **`sap_diff_versions`** | Computes unified diffs between revisions of an ABAP object (local draft vs. active, or between historical version numbers). |
-| **`sap_fetch_inactive_objects`** | Fetches the list of all inactive objects currently held by the authenticated user from the SAP backend. |
-| **`sap_fetch`** | Stages complete repository artifacts. Returns file_path, artifact hash/size/line count and bounded ABAP index; revision is the backend signature. Use sap_inspect_source for bounded local inspection. |
-| **`sap_inspect_source`** | Inspects staged text: ABAP block index, exact block, lines or literal search with context. Bounds output by lines and bytes; continue with page.next_offset, next_byte_offset and expected_sha256. |
-| **`sap_get_creation_template`** | Prepares object, screen, or extension templates. For sap_object use target.adt_type for a native variant, or target.repository_type for a handler without an ADT type. Select other flows by kind. |
-| **`sap_push`** | Saves the explicit source_file_paths list and returns per-file outcomes. Optionally activate the complete saved set together after all saves succeed. |
-| **`sap_run_tests`** | Executes ABAP Unit (AUnit) tests for classes, programs, or packages and returns test results. |
-| **`sap_syntax_quick_fix`** | Retrieves or applies syntax quick-fix suggestions for ABAP compiler diagnostic messages. |
+## Before you begin
+
+Open the intended workspace dashboard, sign in and unlock its vault. Confirm the SAP system and client with the agent. Code editing requires the relevant organization feature and member permission; backend changes additionally depend on the connection's write settings, **Object Guard**, SAP authorization and applicable transport checks.
+
+Choose an eligible Development, Sandbox or Test connection for repository writes. Quality and Production connections are protected from repository changes; use your landscape's transport process to deliver approved changes there. For a new object, agree on its name, existing package and transport before creation. Create and maintain packages in SAP yourself.
+
+With read access, you can still investigate and prepare local changes. If the agent cannot write to SAP, ask for a clear handover and apply the reviewed change through your normal SAP development tools.
+
+## Work through a change
+
+1. **Agree on the result.** Identify the object, expected behavior, reproduction and limits of the change. Include any tests or dependent objects that matter.
+2. **Prepare a local draft.** The agent fetches current SAP source and keeps an editing baseline. Review the draft in your editor; local edits have not yet changed SAP. Tell the agent if another developer is working on the same object.
+3. **Review the proposal and checks.** Ask for the diff, check results and any remaining uncertainty. Resolve missing validation or dependencies before saving. A syntax pass checks compilation; tests and reproduction establish behavior.
+4. **Approve the intended SAP change.** Review pending **Object Guard** requests in the dashboard and confirm the package/transport where required. Check that the target is the intended system and object. See [[Permissions]].
+5. **Save, activate and verify.** Saving source and activating it are separate outcomes. Ask for confirmation of both, followed by the agreed tests or reproduction. An activation failure can leave an inactive draft in SAP even though the save succeeded.
+
+For a change spanning several class parts or objects, ask the agent to identify the complete set before saving. If only part of a save completes, review what reached SAP before trying again. A timeout or lost confirmation is a reason to inspect the current state; repeating the save can overwrite work.
+
+## Review history and restore a draft
+
+Open **Versioning** in the dashboard and select the system and object. The recorded history helps you review saved changes, their source differences and available transport information. Local history covers work recorded in this workspace; it is separate from your team's Git repository and SAP transport process.
+
+![Version history](./images/version_control.png)
+
+Open a version's diff to compare the source and discuss the change with your agent.
+
+![Source comparison](./images/diff.png)
+
+When an earlier supported source version is needed:
+
+1. Review its diff against the current source and confirm the target system/object.
+2. Open the restore action and review the selected version and applicable transport.
+3. Choose **Restore Draft**. This creates an **inactive draft in SAP**; it does not complete activation.
+4. Inspect the restored draft, run the appropriate checks, and activate it through the agreed development workflow.
+
+If the dashboard reports that restoration reached SAP but local history or cleanup is incomplete, preserve that result and ask the agent to reconcile it before another restore.
 
 ## Workspace lint and Cloudification
 
-Workspace **Settings → Enable Local Lint** controls the local rule check and defaults to enabled. With it enabled, lint returns and gates on Error findings whose reported line was added or replaced relative to the stored backend baseline. Inspect `workspace_checks.lint_scope`; `baseline_available: false` means all current lines are checked. Fetch an editing baseline before making a focused change to legacy code. Disabling lint skips its rules and gate while SAP syntax checks, deep parameter validation, ABAP Unit discovery and optional Cloudification keep their existing behavior.
+These checks help you review a change before it reaches SAP. They have different purposes and controls.
 
-When enabled, workspace abaplint analysis runs before `sap_check_syntax` and `sap_push`. Workspace initialization creates `abaplint.json` when missing and preserves existing configurations. The default profile supports partial SAP checkouts: `parser_error` and configured `avoid_use` checks are Errors, `obsolete_statement` checks are Warnings, and `unknown_types` is disabled. Customize the workspace file for the customer landscape, retaining each rule's options when changing its severity. ABAP Unit test-class discovery and deep function-parameter validation remain enabled independently of Cloudification; the function-parameter checker validates calls against SAP signatures.
+| Check | Purpose | Your control |
+| --- | --- | --- |
+| Local lint | Applies the workspace's ABAP style and code rules. | **Settings → Enable Local Lint**, plus the workspace's `abaplint.json` configuration. |
+| SAP syntax and function-parameter validation | Checks compilation and supported call signatures against the target system. | Ask the agent to run validation and explain any errors or incomplete checks. |
+| Cloudification | Reviews API usage against the selected SAP release profile. | **Cloudification** settings, dataset synchronization and exception reviews. |
+| ABAP Unit and ATC | Tests behavior and checks backend quality findings. | Agree on the scope and review any execution approval. |
 
-To adopt current defaults, back up your configuration, remove the workspace's `abaplint.json`, then restart the daemon or reopen its dashboard. Review the regenerated profile before restoring custom rules. Dependency URLs in the configuration supply no extra sources to local analysis; SAP resolves backend types and references.
+### Configure local lint
 
-The checks analyze the outgoing staged ABAP file and report its coverage. Locally available companion class aspects supply parsing context and are checked when staged separately. Source storage and editing continue under `./src/<system_alias>/`; a complete local repository is unnecessary, and unseen sources remain outside the check's coverage.
+**Enable Local Lint** defaults to enabled. Its configured Error findings block checks and saves when reported on lines added or replaced since the stored SAP baseline. Existing findings on unchanged lines are excluded. Without an editing baseline, all current lines are checked. Ask the agent to fetch current source before starting a focused change to legacy code.
 
-| Finding | Syntax check | Push |
-| :--- | :--- | :--- |
-| Configured abaplint error within the enabled lint scope | Returns the error before the SAP syntax request. | Stops with `ABAPLINT_RULES_FAILED`; correct the source and retry. |
-| Configured abaplint warning | Excluded from the returned lint finding list. | Does not block by itself. |
-| Incomplete local analysis | Reports the incomplete check. | Stops until the source can be analyzed. |
-| Disallowed API already in the stored baseline | Cloudification warning. | Warning; existing use can remain. |
-| Newly introduced disallowed API | Cloudification warning. | Stops with `CLOUDIFICATION_REVIEW_REQUIRED` and creates a pending review. |
-| API absent from the selected dataset | Reported as **unverified**. | Does not require an exception by itself. |
+The workspace creates `abaplint.json` when it is missing and preserves an existing configuration. Edit that file to adapt the rules and their options to your landscape. The default profile accommodates partial SAP checkouts: parser errors and configured prohibited-use rules are Errors, obsolete statements are Warnings, and unknown-type checks are disabled. Configured lint Warnings are excluded from the returned lint finding list and do not block a save by themselves.
 
-Cloudification API checks run only when the developer enables them in the dashboard and syncs the selected SAP release profile. If the stored baseline cannot be parsed, disallowed usage requires review without being described as newly introduced. See [[Cloudification reviews and exceptions|Permissions#cloudification-reviews-and-exceptions]] for approval and retry steps. A multi-aspect push checks every changed source before its first write.
+Local checks cover the files being submitted, using available companion class files as context. They do not certify unseen source or replace SAP's knowledge of backend types and dependencies. An incomplete analysis needs attention before saving. To regenerate the current default profile, back up your configuration, remove `abaplint.json`, then restart Bridge or reopen the workspace dashboard and review the new file.
 
-SAP syntax checks and ATC remain the authoritative backend checks. The Cloudification profile controls API policy for the workspace's Dev → Quali → Prod landscape. SAP determines the object's supported ABAP language version; see [[Dynamic ABAP Version Resolution|Dynamic-ABAP-Version-Resolution]].
+Turning local lint off skips its rules and save gate. SAP syntax checks, function-parameter validation, test discovery and separately enabled Cloudification retain their own behavior.
 
-## Staged identity and save confirmation
+### Configure API policy
 
-Use the exact `file_path` returned by fetch or template creation. Native filenames retain the complete lowercase ADT type: `/ACME/CL_ROUTER` becomes `#acme#cl_router.clas_oc.abap`, and its test classes use `#acme#cl_router.clas_oc.testclasses.abap`. Namespace slashes become `#`; the separator in an ADT type such as `CLAS/OC` becomes `_`. Owning containers remain explicit, for example `zgroup~zfunc.fugr_ff.abap` for a function module. Canonical native editing and inspection paths supply their identity directly. Separate translation, screen and repository-only formats retain their required companions.
+When Cloudification is available for your organization, open its dashboard tab, select the **SAP release profile**, enable **Cloudification API checks**, and click **Sync SAP dataset**. Use **Save settings** for later enable/disable changes. This policy applies to the workspace's development-to-production landscape.
 
-`sap_push` and `sap_check_syntax` take an explicit `source_file_paths` array and infer the system, object and aspect from each path. List every intended class aspect separately. Use `parent_container` when an include needs its owning program or function group. Retired single-file selectors and `allAspects` requests return guidance to this list-based workflow before a write.
+| API-policy result | What it means for your change |
+| --- | --- |
+| Disallowed API already in the stored baseline | Reported as a warning; the existing use can remain. |
+| Newly introduced disallowed API | Saving waits for a review in **Cloudification → Pending reviews**. Inspect the API and scope before approving an exception or changing the proposal. |
+| API absent from the selected dataset | Reported as **unverified**; absence alone does not require an exception or prove that the API is released. |
+| Baseline cannot be analyzed | A disallowed use requires review without a reliable claim that it is new. |
 
-After updating, unlock each workspace and allow its pending native filename preparation to finish. Preparation verifies backups and preserves unresolved drafts for review. Follow [[Upgrade#automatic-workspace-preparation|automatic workspace preparation]] before continuing edits from older paths.
+API-policy exceptions and object write permissions are separate approvals. See [[Cloudification reviews and exceptions|Permissions#cloudification-reviews-and-exceptions]] for exact and broader exceptions. SAP syntax checks and ATC remain the authoritative backend checks.
 
-Native source saves and activation verify backend readback before refreshing the editing baseline. `SOURCE_FRESHNESS_UNVERIFIED`, `SOURCE_BASELINE_CONFLICT`, `saved_activation_unverified`, or activation `status: "unverified"` require inspection of active/inactive source and history before another write. After accepting inspected backend content, an editing fetch may use that read-only fetch's exact `revision` as `expected_revision`; a changed revision requires fresh inspection.
+## ABAP language compatibility
 
-Discover supported creation, fetch, push, and activation operations with `sap_get_supported_capabilities` before extending an object workflow. Create and maintain packages manually in SAP. See [[Extensibility]] for the activated backend lifecycle contract.
+SAP determines the language versions and syntax supported by the target system, package and object. For a new object, confirm the intended package and language version with the agent. If SAP rejects that choice, review the technical error and choose a version supported by the package before retrying.
 
-Native table (`TABL/DT`) and structure (`TABL/DS`) source is staged as `<name>.tabl_dt.asddls` and `<name>.tabl_ds.asddls`. Use the returned source path for inspection, SAP syntax checks, and pushes; XML under `metadata/` describes repository metadata and creation shells. Preserve drafts from older `.tabl.xml` or `.tabl.abap` source paths, fetch the source again, and apply intended edits to the returned path. SAP's compiler validates this DDL; procedural ABAP lint and function-call analysis apply to ABAP source.
+The Cloudification release profile selects API policy; it does not change the object's ABAP language version. Local lint rules are an additional check. Use SAP syntax validation and ATC to verify compatibility with the actual backend.
 
-Function-module and function-group include creation verifies the owning group and its package on the selected system before permission and transport selection. Keep the function-group identity separate from its inherited package when preparing a creation template.
+## Run ABAP Unit tests
 
-## SICF service lifecycle
+Agree with the agent on the object or package, test classes/methods and maximum permitted risk. In **Execution Guard**, review the current test source, supported selections and **Maximum allowed risk level policy** before approving. Whole-object execution is a separate choice. Even tests declared harmless require approval under the normal consent flow.
 
-ICF services use the `SICF` repository type in the existing create, fetch, push and activate workflow. Discover the selected backend's support with `sap_get_supported_capabilities`, obtain a metadata template with `sap_get_creation_template`, and retain the returned service identity and companion artifacts. An existing service is inspected with `sap_fetch` using its metadata aspect. Save the explicit metadata paths with `sap_push(source_file_paths: ["..."])`, then activate the returned target through `sap_activate_object(targets: ["..."])`.
+Source changes can require renewed approval. If current source or executable selections cannot be verified, resolve that failure before running tests. See [[Execution Guard|Permissions#execution-guard-pending-method--test-approvals]] for approval options and the optional connection-specific automatic consent setting.
 
-The service identity includes its parent, so the same leaf name under different parents identifies different services. The lifecycle supports independent services beneath existing parents and exact-node activation. Handler classes keep their separate class deployment and activation workflow. Inspect `service_state.node_active`, `service_state.effective_active` and `service_state.inactive_ancestors` after activation; an inactive parent can prevent effective activation. Aliases, recursive activation, logon/security-setting changes and development-object deletion are outside this workflow.
+Ask for the overall outcome and any class-level or run-level errors as well as method counts. Zero failures with no executed tests is not a passing test run. An aborted run or unavailable result still needs investigation.
 
-Agent changes require Object Guard approval for the actual SICF object and applicable CTS checks. For the supplied Agent RPC and tunnel endpoints, the human-facing [[SICF setup action|Upgrade#create-sicf-endpoints]] creates the endpoint and synchronizes its connection path in one operation.
+## Other supported editing tasks
 
-## ABAP Unit verification
+- **Dictionary tables and structures:** ask to inspect and edit their native DDL source. Metadata used to create an object is distinct from its editable source; SAP's compiler checks this DDL.
+- **GUI status and title:** ask to inspect a program or function group's Menu Painter definitions and propose one named standard status/title pair. Existing definitions are preserved; the reviewed source, original language, Object Guard and transport requirements apply.
+- **ICF services:** ask to inspect or maintain a specific independent service beneath an existing parent. Confirm the full service path because names can repeat beneath different parents. Handler classes are deployed separately, and inactive ancestors can prevent a service from becoming reachable. Aliases, recursive activation, security/logon-setting changes and development-object deletion are outside this workflow. For the supplied Bridge endpoints, use the dashboard's [[SICF setup action|Upgrade#create-sicf-endpoints]].
 
-Use `sap_run_tests` fields `passed` and `outcome` for automated verification. `passed` is true only for a `PASSED` outcome with at least one method result and no blocking method or higher-level alert. Other outcomes are `FAILED`, `NO_TESTS`, `ABORTED`, and `ERROR`; inspect alerts and spillovers even when method counters show no failures. Discovery that finds no tests returns `NO_UNIT_TESTS` before execution.
+## When a change is blocked or unconfirmed
 
-Execution and the AUnit Permission Wizard share active-source declarations and native executable selections. Inspect `aunit_discovery` for source, evaluation, or capability failures. Select supported classes or methods with an explicit risk ceiling; a whole-object approval is a separate unchecked choice. Normal Execution Guard review includes HARMLESS declarations. Bound class approvals cover every advertised active source aspect, including main source, definitions, implementations, macros, and test classes. Renew older include-only approvals when prompted. Changed source revokes temporary grants; unavailable live evidence blocks execution while preserving the grant for recovery. Review links can open test classes in SAP GUI. Connections with explicit [[automatic execution consent|Permissions#execution-guard-pending-method--test-approvals]] use that connection setting instead of individual consent prompts.
+| Situation | Your next step |
+| --- | --- |
+| SAP source changed since the draft was fetched | Ask for a comparison of current SAP source and your draft. Agree which changes to retain before refreshing the editing baseline. |
+| Save succeeded but activation failed | Inspect the inactive draft and activation diagnostics. Correct or activate the saved work rather than repeating the original save blindly. |
+| Source readback or cleanup could not be confirmed | Keep the draft and technical details. Ask the agent to inspect active/inactive source and history before another write. |
+| Older workspace drafts need preparation | Follow [[workspace upgrade review|Upgrade#automatic-workspace-preparation]]. Preserve its backups and review files, then reconcile intended edits with freshly fetched source. |
+| A capability is unavailable on this SAP system | Ask for the supported alternative or manual handover. Use the [[complete supported upgrade|Upgrade]] when bundled references need updating. |
 
+## Available MCP tools
+
+| MCP tool | Purpose |
+| --- | --- |
+| **`sap_get_creation_template`** | Prepares a starting template for a supported object, screen or extension. |
+| **`sap_fetch`** | Retrieves repository artifacts for inspection or editing. |
+| **`sap_inspect_source`** | Inspects selected parts of retrieved source. |
+| **`sap_push`** | Saves reviewed local drafts to SAP, with optional activation of the saved set. |
+| **`sap_check_syntax`** | Checks source with the native SAP syntax checker without saving it. |
+| **`sap_syntax_quick_fix`** | Retrieves or applies available syntax corrections. |
+| **`sap_activate_object`** | Activates an agreed set of objects and reports individual outcomes. |
+| **`sap_fetch_inactive_objects`** | Lists inactive objects held by the connected SAP user. |
+| **`sap_list_versions`** | Lists locally recorded object history. |
+| **`sap_list_remote_versions`** | Lists historical object versions retained in SAP. |
+| **`sap_fetch_remote_version`** | Retrieves a selected historical SAP version. |
+| **`sap_diff_versions`** | Compares drafts, active source or historical versions. |
+| **`sap_get_element_info`** | Retrieves type information and help for source symbols. |
+| **`sap_generate_gui_status`** | Adds an agreed standard GUI status and title while preserving existing definitions. |
+| **`sap_run_tests`** | Runs ABAP Unit tests and returns their results. |
+| **`sap_verify_transport`** | Checks transport status, tasks, object locks and recorded table keys. |
+
+Detailed file identities, tool parameters and save/activation procedures are supplied by the installed skill.

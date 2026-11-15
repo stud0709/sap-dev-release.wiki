@@ -12,10 +12,12 @@ Because of context window limitations, AI agents require precise, high-quality t
 
 And then there is the "SAP Factor." Much like *Isla de Muerta* from *Pirates of the Caribbean*, you can only find your way there if you already know where it is. 
 
-## Available MCP Tools
+## Features and guides
 
+- [[Sign-in and organizations|Sign-in-and-Organizations]]
+- [[Server instances and workspace versions|Server-Instances-and-Workspace-Versions]]
 - [[Code Editing]]
-  - [[Dynamic ABAP Version Resolution|Dynamic-ABAP-Version-Resolution]]
+  - [[ABAP language compatibility|Code-Editing#abap-language-compatibility]]
 - [[Explorative Tools]]
 - [[SAP GUI Automation|SAP-GUI-Automation]]
   - [[Running SAP GUI for Java in VDI|Running-SAP-GUI-for-Java-in-VDI]]
@@ -35,7 +37,7 @@ And then there is the "SAP Factor." Much like *Isla de Muerta* from *Pirates of 
 
 ## A typical `sap-dev` workflow
 
-Every tool in the `sap-dev` toolset requires the absolute path to your active project folder passed via the `workspace_dir` parameter. This allows the backend daemon (`sap-bridge`) to dynamically resolve credentials, vault encryption keys, and local SQLite states for your workspace without requiring global initialization.
+Open the project you intend to work on and use its dashboard link. Your agent supplies the project context when using tools; the dashboard lets you review that workspace's connections and permissions.
 
 ### Step-by-Step Workflow
 
@@ -51,10 +53,10 @@ Every tool in the `sap-dev` toolset requires the absolute path to your active pr
 3. **Access the Web Dashboard via Workspace Links**:  
    When your agent initiates a workspace session, `sap-bridge` automatically generates convenient URL shortcut links directly in your project root directory (e.g. `open-dashboard.url` on Windows or `open-dashboard.desktop` on Linux). Double-clicking this link opens the Web Dashboard in your browser with your project's `?workspace_id=...` pre-populated. Alternatively, ask your AI agent for the Dashboard link - this will also create the shortcut. 
 
-4. **Unlock the Credentials Vault**:  
-   Open the Web Dashboard link and enter the master password created during [[Setup]] to unlock your workspace vault.
+4. **Sign in and Unlock the Credentials Vault**:
+   Open the Web Dashboard link, sign in to your organization through WorkOS, and confirm the bridge's device code. Then enter the separate workspace master password created during [[Setup]]. Organization sign-in can be remembered for up to 30 days; vault unlock remains explicit after a bridge restart. See [[Sign-in and organizations|Sign-in-and-Organizations]] for the illustrated flow.
 
-Once the workspace is unlocked, the AI agent has access to your configured SAP systems and can execute tools.
+Once the workspace is unlocked, the AI agent can use your configured SAP systems within the organization's available features, the signed-in member's permissions, workspace guards and native SAP authorization.
 
 > [!NOTE]
 > When unlocking the workspace on the login screen, verify that the workspace directory displayed matches your active project folder.

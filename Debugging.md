@@ -1,130 +1,130 @@
-# Debugging Tools & Workflows
+# Debugging ABAP
 
-For connected systems, use the native SAP ADT debugger tools for authorized scratchpad routines, controlled HTTP requests, SAP GUI reports and prepared interactive reproductions. The runtime binds the trigger, external breakpoints, and listener to that connection's private debugger project. Include the initialized workspace's absolute `workspace_dir` and the selected `system_alias` in every call. For manual/offline systems, Track D describes user-run debugger scripts and analysis of the returned data.
+SAP Bridge lets you investigate ABAP execution with your coding agent. You can reproduce a problem in SAP GUI while it inspects the running code, ask it to trace a controlled test, or exchange debugger-script results when it has no live connection.
 
-## Available MCP Tools
+## Choose how to work
 
-| Tool Name | Description |
-| :--- | :--- |
-| **`sap_debug_trace`** | One-shot debug trace with an Execution-Guard-authorized scratchpad or controlled HTTP trigger. Captures stack and variables, optionally steps, and cleans up owned debugger resources. |
-| **`sap_debug_breakpoint`** | Sets, lists, or clears this connection's owned project breakpoints. |
-| **`sap_debug_attach`** | Prepares or attaches a private debugger project over direct/tunnel connections, using guarded HTTP/scratchpad triggers, fresh user-owned GUI/program execution, or a bound producer. |
-| **`sap_debug_context`** | Retrieves current call stack, local variables, and system fields for an active debug session. |
-| **`sap_debug_step`** | Executes single-step debugging commands (step into, step over, step return, or continue) in an active session. |
-| **`sap_debug_evaluate`** | Expands a returned variable parent_id to inspect its child variables, structure components, or internal-table rows in an active debug session. |
-| **`sap_debug_cleanup`** | Detaches selected sessions and clears owned breakpoints for this MCP connection. Whole-scope cleanup retires its listener. Inspect outcomes and preserve unresolved recovery evidence. |
+| Mode | What you do | What you get |
+| --- | --- | --- |
+| **Collaborative SAP GUI debugging** | Open a fresh SAP GUI session, complete a short preparation form and reproduce the agreed action. | Breakpoint stops, call-stack and variable inspection, structure/table expansion and stepping with the agent. |
+| **Assisted SAP GUI for Java** | Configure Java and GUI paths, log into SAP and approve the requested automation. | Automatic preparation of the selected session and optional report execution. |
+| **Controlled request or test routine** | Describe a bounded HTTP test or ABAP scratchpad routine and approve its execution and effects. | A trace or interactive investigation, including selected variables and repeated stops. |
+| **Manual collaboration without a live connection** | Run a supplied debugger script yourself and return its output. | Analysis of the captured data and, when needed, a revised collection script. |
+| **RFC investigation** | Agree on the SAP user and controlled RFC reproduction, then approve the explained user-wide scope. | Investigation of an RFC execution outside the usual private preparation. |
 
-## Supported triggers and prerequisites
+Ask for breakpoints at a source line, statement, exception or message. At a stop, you can ask the agent to inspect a variable, expand an internal table, explain the stack, step into or over a call, or continue to the next stop. Agree before terminating a test execution rather than resuming it.
 
-Fetch fresh active source with `sap_fetch(for_editing: false)` before choosing a breakpoint. For scratchpad routines, request `aspect: "implementations"` on `ZCL_SAP_DEV_RPC_EXT` and use an executable line from the returned local implementations source.
+For example:
 
-For agent-triggered execution, select exactly one trigger form:
+> Help me investigate this report. I will reproduce it in a fresh SAP GUI window. Stop before the calculation, inspect the inputs and total, and explain each change before continuing.
 
-- `scratchpad_params` invokes the activated `EXECUTE_SCRATCHPAD` routine through the same Execution Guard as `sap_execute_ext_method`. The runtime resolves the connection's configured service path. Bundled actions are `HELLO_WORLD` and `CALC`, using exact uppercase names.
-- `trigger_program` executes a report in a fresh, selected SAP GUI session after private-project preparation. See Track C.
-- For another authorized HTTP reproduction, supply `trigger_request` to `sap_debug_trace`, or `trigger_uri` and optional HTTP fields to `sap_debug_attach`. The reproduced operation retains its API and object guard requirements; authorize any business-data effects as part of that reproduction.
+## Before you begin
 
-Controlled HTTP and scratchpad triggers execute as the connected SAP user. To debug execution by another authorized user, prepare a fresh GUI session logged on as that user, or prepare a bound external producer, as described below. SAP's native debugging authorization applies. A triggerless `sap_debug_attach` waits for execution bound to the prepared private project on the same persistent MCP connection. Direct RPC URLs return `FORBIDDEN_RPC`; use the guarded scratchpad trigger for those routines.
+- For live debugging, sign in to the intended Bridge instance and unlock the workspace vault. Your account needs Debugging access; the SAP connection needs native ADT debugging support and the necessary SAP authorizations. Manual script exchange needs your own native debugger access instead of a live Bridge connection.
+- Confirm the **system, client and SAP logon user**, transaction/report and action to investigate. Agree on any changes the reproduction may make to business data.
+- For live debugging, use the complete current skill/runtime package and review its bundled backend references through [[Upgrade]]. Keep the same Bridge connection and tunnel open through the investigation.
+- Prepare before starting the live execution to capture. This workflow does not attach to an arbitrary transaction that is already running.
 
-Confirm the connected tool schema exposes `scratchpad_params` before using that form. A missing parameter calls for a complete skill/runtime update and the matching bundled ABAP reference upgrade through [[Upgrade]]. Resolve `DEBUGGER_PROJECT_LISTENER_UNSUPPORTED` against the selected backend before retrying. Preserve other developers' listeners and debugging settings.
+**Java automation is optional for manual collaboration.** You can use SAP GUI for Windows with the agent's ADT connection. Ordinary SAP GUI for Java transaction screens are also supported. SAP Screen Personas and scheduled background-job capture are outside these workflows.
 
-## Track A: One-Shot Request Trace (`sap_debug_trace`)
+## Collaborative debugging in your SAP GUI
 
-Supply one breakpoint target (`line`, `statement`, `exception`, or `message`), one trigger, and optional watch variables. This example traces the guarded scratchpad; replace the URI and line with the executable location from the fresh implementations fetch:
+### 1. Agree on the reproduction
 
-```json
-{
-  "line": {
-    "uri": "/sap/bc/adt/oo/classes/zcl_sap_dev_rpc_ext/includes/implementations",
-    "line": 42
-  },
-  "scratchpad_params": {"action": "HELLO_WORLD", "name": "World"},
-  "watch_variables": ["SY-SUBRC"],
-  "auto_step_count": 2
-}
-```
+Tell the agent your system, client and SAP user, what you expect, and where the result differs. It prepares debugging and sends a clipboard block for the startup form. Wait for that block before proceeding.
 
-Inspect structured status and `cleanup_applied` after the call. Captured variables establish the observed execution state; cleanup needs its own confirmed result. For `CALC`, supply optional `amount` and `rate`; omitted or zero inputs use 100 and 19, and `total` is their product.
+### 2. Open a fresh prepared window
 
-## Track B: Interactive Stepping
-
-1. Set a breakpoint with `sap_debug_breakpoint(action: "set")`, using one fresh-source line, statement, exception, or message target.
-2. Call `sap_debug_attach` with `scratchpad_params` or an authorized controlled HTTP `trigger_uri` and a bounded `timeout_seconds`. Retain the identifier returned at `context.session_id` on a successful attachment.
-3. Inspect with `sap_debug_context` and expand returned variable IDs with `sap_debug_evaluate(parent_id: ...)`. Step with `stepInto`, `stepOver`, `stepReturn`, or `stepContinue`. Successful `detachDebugger` and `terminateDebuggee` actions return `status: "session_closed"` after retiring the selected session.
-4. Run `sap_debug_cleanup` for the intended owned resources and inspect its confirmed outcomes.
-
-### Owned inventory and recovery
-
-`sap_debug_breakpoint(action: "list")` returns the connection's owned inventory. `provenance: "sap_dev_owner"` and `completeness: "owner_only"` identify that scope. An empty owned inventory establishes only the absence of acknowledged resources in that scope.
-
-Cleanup with `session_id` selects that session; `breakpoint_uri` selects owned breakpoints at that exact URI. Both selectors combine those targets. Omitting both selects the connection's complete owned scope and retires its listener. Selective cleanup preserves unselected sessions, breakpoints, and the listener. Preserve recovery evidence and obtain developer assistance when `confirmation` remains unresolved or native cleanup fails.
-
-## Track C: Collaborative SAP GUI Debugging
-
-**Availability:** Use a coherent sap-dev version with prepared passive attachment and matching bundled backend references. User-led collaboration uses `sap_debug_attach(prepare_only: true)` and its returned binding. Optional automatic preparation and report execution additionally require the `trigger_gui` and `trigger_program` selectors.
-
-Ordinary SAP GUI sessions are supported over direct connections and configured encrypted tunnels. The collaborative baseline uses your existing native frontend, such as **SAP GUI for Windows**, and the agent's authorized ADT connection. The agent guides you through linking your session to its debugger project. SAP Screen Personas debugging remains deferred.
-
-SAP GUI for Java, GUI-agent pairing and automatic session discovery are optional conveniences. Backend readiness uses `sap_bridge_status`; `sap_gui_status` describes Java bridge sessions when that optional bridge is available.
-
-### Collaborative transaction debugging: you reproduce, the agent debugs
-
-You can operate the business transaction while the agent handles breakpoints, inspection and stepping:
-
-1. Tell the agent the system, client, SAP username, transaction and the action to investigate. Agree on any business-data changes before reproducing them.
-2. Open a **fresh session in your SAP GUI**, such as SAP GUI for Windows, logged on as the intended target user. Confirm its system, client and username to the agent.
-3. The agent fetches fresh active source, sets the relevant breakpoint with the same target `user`, and calls `sap_debug_attach(prepare_only: true, user: "TARGET_USER")`.
-4. The agent gives you the exact startup command returned in `binding.gui_commands` and guides you to paste it into the fresh session's command field and press Enter. This links your session to the agent's private debugger project. Confirm that setup completed before starting the transaction.
-5. Coordinate reproduction with the agent. It starts a bounded, triggerless `sap_debug_attach` on the **same persistent MCP connection**, with the same target user, while you start the agreed transaction or report in that bound session.
-6. When the breakpoint is reached, execution pauses. The agent can inspect the stack and variables, expand structures or tables, step through ABAP, and explain the findings. Coordinate further GUI actions with the agent while execution is paused.
-7. The agent continues or detaches as agreed, then calls `sap_debug_cleanup` for its owned scope and verifies the outcome. Your SAP GUI session remains open.
-
-Use the same target `user` for breakpoints, preparation, attachment and cleanup. Coordinate who controls GUI input during each phase; the bridge provides no enforced human-input lock.
-
-Prepare the session **before starting the execution to capture**. This workflow does not promise attachment to an arbitrary transaction that is already running. Preparation expires after five idle minutes; confirm readiness again if it expires.
-
-For SAP GUI for Java, keep the native new debugger and source display closed. The agent performs debugging and source inspection through the ADT tools; you use the ordinary transaction screens.
-
-### The startup command that links your session
-
-The agent supplies the complete command for your session; use that returned value. Its form is:
+In the SAP GUI command field, enter:
 
 ```text
-/n*SADT_START_TCODE D_AIE_TCODE=SESS;D_TID=<project-ID>;D_IDE_ID=<project-ID>;D_REQUEST_USER=<target-user>;D_IDE_USER=<ADT-login>
+/oSADT_START_TCODE
 ```
 
-Paste the returned command into the fresh session's command field before starting the transaction. Preserve both generated project identities and the separate target-user and ADT-login fields exactly. Keep this binding information inside the authorized working session. The agent guides setup and interprets any technical rejection before attempting attachment.
+In the new window's startup form:
 
-The agent then waits with a triggerless attachment while you reproduce the transaction. A matching preparation and attachment use the same target user and persistent MCP connection.
+1. Click at the start of **Transaction** and press **Ctrl+A**.
+2. Paste the complete multiline block supplied by the agent. Preserve its two empty rows after `SESS`; they leave Parameters and Eclipse project blank.
+3. Check that Transaction, TID, IDE-ID, IDE user and Request user are filled as directed. Leave the final GUID and Trace-ID fields blank. If your frontend fills the form differently, ask for help entering those same values individually.
+4. Press **Enter** to submit it. Tell the agent when the session manager appears.
 
-### Optional Java bridge preparation and report debugging
+Use this short command and form: some frontends truncate a longer combined startup command. The supplied values link this window to this investigation. Keep them private and request a fresh block if preparation expires or the investigation restarts.
 
-If you choose automation and have a Java bridge, the agent can identify a fresh target session with `sap_gui_status` and prepare it with `sap_debug_attach(prepare_only: true, trigger_gui: true, gui_session: <native session number>, user: "TARGET_USER")`. GUI Guard must authorize `SADT_START_TCODE` and `SESS`. Continue with the same coordinated reproduction and triggerless attachment. For automatic setup over a tunnel, pair both the browser tunnel and GUI agent to the same system/client connection.
+### 3. Reproduce when the agent is ready
 
-After selecting the fresh session and setting a breakpoint, the agent can call `sap_debug_attach(trigger_program: "ZREPORT", gui_session: <native session number>, user: "TARGET_USER")`. This prepares the private binding and executes the report through SE38. GUI Guard must authorize `SADT_START_TCODE` and `SE38`; authorize the report's own effects separately. The agent inspects and steps with the standard debugger tools, then cleans up its owned scope.
+Stay in the same prepared window. Open the agreed transaction or report; `/nSE38` preserves the preparation for a report. Enter its name, then wait until the agent is ready before pressing **F8** or performing the action being investigated.
 
-Omitting `gui_session` selects a session only when system/client/user identify one unambiguous match. Use the native SAP session number when several sessions match; GUI connection/session indexes describe screen positions.
+At a breakpoint, SAP GUI can look busy because ABAP execution is paused. Follow the findings in your chat and coordinate who is typing while you inspect, step and continue. A waiting window is not a reason to start the reproduction again.
 
-## Track D: Manual/offline collaboration with debugger scripts
+For SAP GUI for Java, use ordinary transaction screens and let the agent provide source and debugger inspection. Its native new debugger and source display are unsuitable for this workflow.
 
-When you can access SAP but the agent has no live connection to that system, you can collaborate through native **ABAP Debugger Scripting**:
+### 4. Finish the investigation
 
-**Agent generates a script → you run it in the debugger → you collect and share the results → the agent evaluates them.**
+Agree whether to continue, detach and let the application run, or terminate the test execution. Ask the agent to confirm debugger cleanup. Your SAP GUI session remains yours; check the application's result separately.
 
-1. **Describe the problem.** Give the agent the SAP release, system/client, transaction or program, reproduction steps and relevant active source or source excerpt. Agree on the breakpoint, variables or table fields to collect and limits on hits, steps and rows. You remain in control of executing the transaction and any business-data changes.
-2. **Receive the script.** The agent supplies a script with an identifier/version, setup instructions, trigger, collection limits and expected output. It uses your release's native script template and Script Wizard services. If compatibility is uncertain, provide the template or service signatures generated by your debugger so the agent can adapt the script. Collection reads the agreed values by default; changing application variables or execution flow needs a separate decision.
-3. **Run it yourself.** Enter the native New ABAP Debugger at the agreed location. In its Script tool, create or load the supplied script, check its syntax and start the agreed collection. You control continuing the application and ending the script. Use a frontend that supports the native debugger's scripting tool, such as **SAP GUI for Windows**; SAP GUI for Java's unsupported native new debugger/source display is unsuitable. Available loading and saving options depend on your release and permissions.
-4. **Collect and return the results.** Display the script output or trace; native debugger traces can also be analyzed with transaction `SAS`. Export or copy the results using the facilities available in your system, preferably as text or tabular data. Include the script version, source location, run identity and whether collection completed, reached a limit or failed. Keep the original and share an authorized diagnostic copy with passwords, tokens and unrelated sensitive data removed; identify redactions and omissions.
-5. **Review the agent's evaluation.** The agent correlates the returned data with your source, explains the observations and distinguishes them from hypotheses. If more evidence is needed, it supplies a revised bounded script or asks for a precise additional observation. Finish the scripting session and restore temporary debugger settings after collection.
+Preparation expires after five idle minutes. If setup takes longer, request renewed preparation before reproducing. After a timeout or interruption, first establish whether the original action completed before trying it again.
 
-This workflow uses SAP's native debugger scripting facilities under your control. Generating a script does not establish that it passed syntax checks or ran successfully on your system; return those outcomes with the data. A live agent connection is unnecessary for evaluating the evidence.
+## Assisted debugging with SAP GUI for Java
 
-SAP documentation: [Debugger Scripting](https://help.sap.com/docs/SAP_NETWEAVER_740/ba879a6e2ea04d9bb94c7ccd7cdac446/68c9bbb62be34d2eaac1c5d3ccd2ba48.html), [Creating and Executing a Script](https://help.sap.com/docs/PRODUCT_ID/ba879a6e2ea04d9bb94c7ccd7cdac446/21f8f3a2a7af44a38d8f3bc572312ad0.html?version=7.52.0), and [SAS trace analysis](https://help.sap.com/docs/SAP_NETWEAVER_731_BW_ABAP/ba879a6e2ea04d9bb94c7ccd7cdac446/2a132d112ea84ef99c2ca8607e79852b.html).
+Choose this when you want the agent to prepare a selected session or start a report. First complete [[SAP GUI for Java setup|Setup#6-setting-up-sap-gui-for-java-automation-optional]], which covers installation, scripting preferences, Java/GUI paths, starting the host and SAP login.
 
-## Other users and external producers
+1. Confirm the system, client, SAP user, selected session and intended reproduction with the agent.
+2. Review **SAP GUI Guard** requests: session preparation uses `SADT_START_TCODE` and `SESS`; automatic report execution uses `SADT_START_TCODE` and `SE38`. Approve the intended targets and application effects.
+3. Wait for the agent to confirm readiness, then coordinate the agreed reproduction, input, inspection and continuation.
 
-The authenticated ADT user and the execution target user are distinct. A GUI producer must be logged on as the target user, and the ADT user needs SAP's native authorization to debug that user. Set breakpoints, prepare, attach and clean up with the same `user` on one persistent MCP connection. Changing `user` does not change the login used by an agent-triggered scratchpad or controlled HTTP request.
+You decide when to run, pause for input, continue or end the test. You can use [manual session preparation](#collaborative-debugging-in-your-sap-gui) instead.
 
-Prepared external attachment also returns `binding.request_headers` for an authorized HTTP producer. Forward those exact headers only within the authorized reproduction, then wait for that bound execution. Arbitrary unbound RFC and genuine scheduled-background-job capture remain unverified and outside this prepared workflow.
+For Citrix or another remote desktop, follow [[remote GUI host setup|Connecting-to-Remote-SAP-Sessions#6-automate-remote-sap-gui-for-java]]. Assisted remote preparation needs the backend tunnel and GUI host paired to the same intended system/client.
 
-An attachment timeout or rejected authorization is a failed capture. Preserve its technical reason and clean up owned resources; an empty owned inventory does not prove the absence of unrelated SAP debugging state. Use [[Diagnostics]] for disconnected-system evidence, and [[SAP GUI Automation|SAP-GUI-Automation]] for guarded GUI navigation.
+## Debugging through a browser tunnel
+
+First establish the [[console, Chrome/Edge extension or SICF connection|Connecting-to-Remote-SAP-Sessions]].
+
+- For the **console connector**, run **Check debugging support** from a fresh SAP browser session, with other browser ADT activity closed and no requests running. An ordinary read does not establish stateful debugging support.
+- For **HttpOnly cookie contexts**, use the **Chrome/Edge extension** or **SICF connector**. Shared SSO-domain cookie access is optional and needed only when the login uses a shared parent-domain cookie.
+- Keep the original connector open and the remote desktop awake through cleanup. Complete cleanup before switching connectors, reloading the extension or restarting Bridge.
+
+Console and extension connections use native endpoints and can support prepared GUI or controlled HTTP reproductions. RPC-backed scratchpad execution needs a connection providing that endpoint. Ask the agent to confirm the selected connection's capabilities before choosing a mode.
+
+## Manual collaboration without a live connection
+
+When only you can access SAP:
+
+1. **Describe the problem.** Provide the SAP release, transaction/report, reproduction and source you are authorized to share. Agree on the breakpoint, values to collect and limits on hits, steps and table rows.
+2. **Get a debugger script.** Ask for a versioned script and instructions for your release. If needed, supply your debugger's Script Wizard template or service signatures so the agent can use the correct interface.
+3. **Run it yourself.** Open SAP's native New ABAP Debugger at the agreed point. In its **Script** tool, create or load the script, check syntax and start the agreed collection. Use a frontend supporting debugger scripting, such as SAP GUI for Windows. You control application execution and when collection stops.
+4. **Return the evidence.** Display or export the output; transaction `SAS` can analyze native debugger script traces. Include the script version, location, completion/limit status and any error. Preserve the original and share an authorized copy with passwords, tokens and unrelated sensitive values removed.
+5. **Review and iterate.** The agent explains the observations and can revise the script or request a precise additional check. Finish the scripting session and restore temporary debugger settings afterward.
+
+A generated script still needs syntax and execution checks on your release. Return those outcomes with the data. Reading the agreed values is the normal scope; changing application variables or execution flow needs a separate decision.
+
+## RFC debugging
+
+For an agreed RFC execution outside the private preparation, the agent can request **user-wide external debugging**. Review the system, client, debugger login and target user before approving it. Activation and cleanup can affect external debugging settings used by SAP GUI, Eclipse or other debuggers for that user scope.
+
+Start the reproduction after the agent confirms readiness. Keep the agreed user and connection throughout, then confirm cleanup and the application's outcome. Prefer private preparation for ordinary GUI and HTTP investigations.
+
+## When something does not work
+
+| What you see | What you can do |
+| --- | --- |
+| Java is missing, too old or incorrectly selected | Review **Workspace settings → Java runtime** on the computer running that host. Select a JDK 17+ executable and apply it by restarting the owning Bridge after finishing GUI work. |
+| The collaborative breakpoint is not reached | Check system/client/user, a fresh submitted startup form, the same prepared window and that the agent was ready before reproduction. Request renewed preparation if it expired. |
+| `DEBUGGER_USER_REQUIRED` | Verify the SAP browser login/client with the agent; relay connectivity alone does not verify the debugger user. |
+| Console context support is unknown or unsupported | Run **Check debugging support** under its setup conditions, or use extension/SICF for HttpOnly contexts. |
+| A tunnel or GUI operation times out | Keep the connection and evidence. Ask the agent to establish the original outcome before another attempt. |
+| Cleanup is unconfirmed | Ask the agent to complete supported recovery. Extension **Recover previous tunnel HTTP contexts** and recovery of the agent's debugger records are separate steps. |
+
+## Available MCP tools
+
+| MCP tool | Purpose |
+| --- | --- |
+| **`sap_debug_attach`** | Prepares or attaches a debugging session for the agreed reproduction. |
+| **`sap_debug_breakpoint`** | Sets, lists or clears the investigation's breakpoints; account-wide scope needs human approval. |
+| **`sap_debug_context`** | Reads the current call stack, local variables and system fields. |
+| **`sap_debug_evaluate`** | Expands structures, objects or internal-table variables for inspection. |
+| **`sap_debug_step`** | Steps into, over or out of code, or continues execution. |
+| **`sap_debug_trace`** | Captures a bounded debug trace from an authorized controlled trigger. |
+| **`sap_debug_cleanup`** | Detaches debugging sessions and clears the investigation's breakpoints. |
+
+Agent execution instructions and tool contracts are supplied by the installed skill.
