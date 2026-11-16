@@ -1,6 +1,8 @@
 # Server instances and workspace versions
 
-Use a separate runtime bundle, listening port and state directory for each SAP Bridge instance. This supports independent installations and version comparisons while keeping their settings and sign-ins separate. Workspace data and native SAP resources have their own boundaries.
+One running SAP Bridge instance can serve multiple customer workspaces from one complete installation. Each workspace keeps its own database, encrypted vault, SAP connections, guards and project data. Use the [[shared-installation and symbolic-link setup|Setup#one-installation-for-multiple-customer-workspaces-symbolic-links]] for this common arrangement.
+
+Use separate instances when you need independent sign-ins/settings or runtime-version comparisons. Each instance selects a complete runtime bundle, its own listening port and its own state directory; different runtime versions use separate complete bundles. Workspace data and native SAP resources have their own boundaries.
 
 ## Choose the instance before connecting
 

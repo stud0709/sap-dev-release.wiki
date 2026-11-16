@@ -19,6 +19,38 @@ Alternatively, place the complete folder in your IDE's supported global skill lo
 
 Choose the intended project folder as your workspace. Its database contains the encrypted credential vault, settings, diagnostics and history. Keep that private workspace data when moving or backing up the project; see [[workspace vault storage|Upgrade#workspace-vault-storage-from-v11762]].
 
+### One installation for multiple customer workspaces (symbolic links)
+
+When working with several customer landscapes, keep one complete `sap-dev` installation in a central location and link it into each customer's project. This is the **one binary, many workspaces** setup: the executable, skill and bundled guides are shared, while each customer workspace keeps its own `.sap_dev.db`, encrypted credential vault, SAP connections, guards, source and history.
+
+Extract the complete release folder into the shared location first. In the examples below, replace the installation and workspace paths with your own. The link points to the whole `sap-dev` folder. If a project's `.agents/skills/sap-dev` already exists, preserve that installation and move it aside before creating the link; keep the customer's workspace data in its project folder.
+
+**Windows PowerShell**
+
+Use an elevated PowerShell terminal, or a supported Windows installation with Developer Mode enabled; see [PowerShell symbolic-link requirements](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.management/new-item#-itemtype).
+
+```powershell
+$installation = 'C:\SAPBridge\sap-dev'
+$workspace = 'C:\Work\Customer-A'
+New-Item -ItemType Directory -Path "$workspace\.agents\skills" -Force | Out-Null
+New-Item -ItemType SymbolicLink -Path "$workspace\.agents\skills\sap-dev" -Target $installation
+```
+
+**macOS / Linux**
+
+```shell
+installation="$HOME/SAPBridge/sap-dev"
+workspace="$HOME/work/Customer-A"
+mkdir -p "$workspace/.agents/skills"
+ln -s "$installation" "$workspace/.agents/skills/sap-dev"
+```
+
+Repeat with `Customer-B` and each additional project, using the same installation target. Open each project's link and confirm that `SKILL.md`, `references/` and `bin/` are available. If link creation reports that the destination exists or access is denied, resolve that condition before continuing. Keep the shared installation available whenever these projects use Bridge.
+
+Start Bridge once from that shared installation and point each project's MCP configuration to the same running endpoint, as described in section 2. Ask the agent in **each project** for that workspace's dashboard URL; check its project path, then initialize or unlock that customer's vault separately. The shared installation folder is the software location; each customer project is its own workspace.
+
+The selected account/organization and GUI installation settings belong to the running instance and are shared across its workspaces. For simultaneous independent sign-ins or different runtime versions, follow [[Server instances and workspace versions|Server-Instances-and-Workspace-Versions]]. Updating the shared installation moves all linked projects to that release; use the complete-bundle [[upgrade procedure|Upgrade]] and review any workspace-format changes before accepting them.
+
 ## 2. Start Bridge and connect your IDE
 
 ### Start the server
@@ -38,6 +70,18 @@ bash .agents/skills/sap-dev/references/start-server.sh
 ```
 
 For a global installation, substitute that installation's launcher path while keeping the intended working directory. The scripts select the executable and check prerequisites; inspect their output if a dependency is unavailable.
+
+For the shared installation above, launch one server for all customer projects. You can select a stable, private instance-settings location explicitly, for example:
+
+```powershell
+& 'C:\SAPBridge\sap-dev\references\start-server.cmd' --state-dir 'C:\SAPBridge\instance-state'
+```
+
+```shell
+bash "$HOME/SAPBridge/sap-dev/references/start-server.sh" --state-dir "$HOME/SAPBridge/instance-state"
+```
+
+Use the command for your operating system. The instance-settings directory holds shared sign-in and runtime settings; each customer workspace retains its separate project database. Reuse this server's endpoint in every project's MCP configuration.
 
 SAP Bridge runs as a persistent HTTP/SSE server, independently of the IDE. A terminal launch keeps that terminal occupied; leave the process running while you work, or configure background startup through your operating system.
 
